@@ -76,7 +76,7 @@ const noelInput = (() => {
   }
 
   window.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest('a, button, input, textarea, .wish-panel')) return;
+    if (window.noelGift?.isOpen || event.button !== 0 || event.target.closest('a, button, input, textarea, .wish-panel, dialog')) return;
     if (event.pointerType === 'touch' && event.target !== scene) return;
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     previous = null;
@@ -84,6 +84,7 @@ const noelInput = (() => {
   });
 
   window.addEventListener('pointermove', event => {
+    if(window.noelGift?.isOpen)return;
     if (event.pointerType !== 'touch' || fingers.has(event.pointerId)) aim(event.clientX, event.clientY);
     const last = fingers.get(event.pointerId);
     if (!last) return;
@@ -123,6 +124,7 @@ const noelInput = (() => {
   });
 
   window.addEventListener('wheel', event => {
+    if(window.noelGift?.isOpen)return;
     if (compact.matches && event.target !== scene && !event.ctrlKey) return;
     event.preventDefault();
     multiplyZoom(Math.exp(-clamp(event.deltaY, -230, 230) * 0.0015));
