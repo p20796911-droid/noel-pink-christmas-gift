@@ -23,12 +23,12 @@
   giftVideoFile.addEventListener('change', () => {
     const files = Array.from(giftVideoFile.files);
     if (files.length > 3 || files.reduce((n,f)=>n+f.size,0) > 20*1024*1024 || files.some(f=>!/^video\/(mp4|webm)$/i.test(f.type) && !/\.(mp4|webm)$/i.test(f.name))) {
-      giftVideoFile.value = ''; giftVideos = []; giftVideoFeedback.textContent = '请选择最多 3 段 MP4 或 WebM，总计不超过 20 MB。'; return;
+      giftVideoFile.value = ''; giftVideos = []; void refreshVideos(); giftVideoFeedback.textContent = '请选择最多 3 段 MP4 或 WebM，总计不超过 20 MB。'; return;
     }
-    giftVideos = files;
+    giftVideos = files; void refreshVideos();
     giftVideoFeedback.textContent = files.length ? '已选择：'+files.map(f=>f.name).join('、') : '未添加视频。';
   });
-  document.getElementById('clear-gift-videos').addEventListener('click',()=>{giftVideos=[];giftVideoFile.value='';giftVideoFeedback.textContent='已清空视频。';});
+  document.getElementById('clear-gift-videos').addEventListener('click',()=>{giftVideos=[];void refreshVideos();giftVideoFile.value='';giftVideoFeedback.textContent='已清空视频。';});
   function readGiftVideo(file) {
     return new Promise((resolve,reject)=>{const reader=new FileReader(); reader.onload=()=>resolve({type:'video', name:file.name, src:String(reader.result).replace(/^data:[^;,]*/,/\.webm$/i.test(file.name)?'data:video/webm':'data:video/mp4')});reader.onerror=()=>reject(new Error('读取视频失败：'+file.name));reader.readAsDataURL(file);});
   }
@@ -51,6 +51,26 @@
   let audioRequest;
   let busy = false;
   let readingPhotos = false;
+  const revision = '20261209-r5';
+  const versioned = path => path + (path.includes('?')?'&':'?') + 'v=' + revision;
+  let cachedVideos=[], videoRevision=0;
+  function syncAlbum() {
+    try {
+      const album=frame.contentWindow?.noelGift;
+      if(album)album.setItems([...photos.map(({src,name})=>({type:'image',src,name})),...cachedVideos]);
+    } catch(error) { console.warn('Gift album sync:',error); }
+  }
+  frame.addEventListener('load',syncAlbum);
+  async function refreshVideos() {
+    const stamp=++videoRevision;
+    cachedVideos=[];
+    syncAlbum();
+    try {
+      const result=await Promise.all(giftVideos.map(readGiftVideo));
+      if(stamp===videoRevision){cachedVideos=result;syncAlbum();if(result.length)giftVideoFeedback.textContent='已加入礼盒 '+result.length+' 段视频，收起面板即可观看。';}
+    }catch(error){if(stamp===videoRevision)giftVideoFeedback.textContent=error.message;}
+  }
+
 
   function setPanel(open) {
     panel.hidden = !open;
@@ -78,6 +98,7 @@
 
   function renderPhotoList() {
     photoCount.textContent = photos.length + ' / ' + photoLimit;
+    syncAlbum();
     addPhotos.disabled = readingPhotos || photos.length >= photoLimit;
     photoList.hidden = photos.length === 0;
     photoList.replaceChildren(...photos.map((photo, index) => {
@@ -138,7 +159,7 @@
       if (result.status === 'fulfilled') photos.push(result.value);
     }
     const failed = results.filter(result => result.status === 'rejected').length;
-    const messages = ['已添加 ' + (results.length - failed) + ' 张'];
+    const messages = ['已加入礼盒 ' + (results.length - failed) + ' 张；收起面板即可点击礼物查看'];
     if (files.length > available) messages.push('最多可挂 ' + photoLimit + ' 张');
     if (failed) messages.push(failed + ' 张无法读取，请使用 JPG、PNG 或 WebP');
     photoFeedback.textContent = messages.join('。');
@@ -167,6 +188,27 @@
   });
   showMusicPicker();
 
+  async function fetchText(path) {
+    const response=await fetch(versioned(path));
+    if(!response.ok)throw Error('资源加载失败：'+path);
+    return response.text();
+  }
+  async function loadLiveAssets(settings, previewing) {
+    if(location.protocol==='file:')return loadAssets();
+    const scene=await fetchText('scene.html');
+    if(previewing)return {scene,scripts:{},notices:{},audio:versioned('soundtrack.mp3'),external:true};
+    const doc=new DOMParser().parseFromString(scene,'text/html');
+    const paths=Array.from(doc.querySelectorAll('script[src]'),s=>s.getAttribute('src')).filter(p=>!(p==='vendor/hanzi-medians.js'&&!/\p{Script=Han}/u.test(settings.greeting))&&!(p==='silver.js'&&settings.template!=='silver')&&!(p==='fireworks.js'&&settings.template!=='fireworks')&&!(p==='music.js'&&settings.mode==='none'));
+    const notices={'vendor/three.min.js':'vendor/LICENSE-three.txt','tree.js':'LICENSE-interactive-xmas-tree.txt','vendor/hanzi-medians.js':'vendor/ARPHICPL.TXT','vendor/hershey-latin.js':'vendor/HERSHEY-NOTICE.txt'};
+    const scripts=Object.fromEntries(await Promise.all(paths.map(async p=>[p,await fetchText(p)])));
+    const credits=Object.fromEntries(await Promise.all(paths.filter(p=>notices[p]).map(async p=>[p,await fetchText(notices[p])])));
+    let audio;
+    if(settings.mode==='default'){
+      const response=await fetch(versioned('soundtrack.mp3'));if(!response.ok)throw Error('音乐加载失败');
+      audio=await fileAsAudio(new File([await response.blob()],'soundtrack.mp3',{type:'audio/mpeg'}));
+    }
+    return {scene,scripts,notices:credits,audio};
+  }
   function loadAssets() {
     if (!assetsRequest) {
       assetsRequest = new Promise((resolve, reject) => {
@@ -276,6 +318,7 @@
         script.remove();
         continue;
       }
+      if (previewing && assets.external) { script.setAttribute('src',versioned(path)); continue; }
       if (typeof assets.scripts[path] !== 'string') throw new Error('缺少作品脚本：' + path);
       script.removeAttribute('src');
       script.textContent = '\n' + scriptText(assets.scripts[path]) + '\n';
@@ -316,7 +359,7 @@
     replacement.removeAttribute('src');
     replacement.srcdoc = html;
     replacement.addEventListener('load', () => {
-      if (frame === replacement && !busy) report('已更新预览，动画从头播放。');
+      if (frame === replacement) {syncAlbum();report('已更新预览，点击礼物盒查看回忆。');}
     }, { once: true });
     frame.replaceWith(replacement);
     frame = replacement;
@@ -359,13 +402,13 @@
     report(action === 'preview' ? '正在更新预览…' : '正在打包 HTML…');
     try {
       const [assets, custom] = await Promise.all([
-        loadAssets(),
+        loadLiveAssets(settings,action === 'preview'),
         settings.mode === 'custom' ? fileAsAudio(selectedFile) : undefined
       ]);
       settings.media.push(...await Promise.all(giftVideos.map(readGiftVideo)));
       const audio = settings.mode === 'default' ? assets.audio : custom;
       const html = buildDocument(settings, assets, audio, action === 'preview');
-      if (action === 'preview') playPreview(html);
+      if (action === 'preview') { playPreview(html); setPanel(false); }
       else {
         download(html);
         report('已开始下载，可离线打开成品 HTML。');
