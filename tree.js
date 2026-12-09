@@ -1740,6 +1740,7 @@
 
   let start;
   let greetingStarted = false;
+  let heartCelebrated = false;
   let introSkipped = false;
   function frame(now) {
     start ??= now;
@@ -1784,7 +1785,9 @@
     guide.visible = elapsed >= GUIDE_START && elapsed < COLOR_SWEEP_END + 0.16;
     floor.visible = elapsed >= STORM_START;
     ribbon.visible = elapsed >= COLORS_END;
+    const firstHeart = !heartCelebrated && elapsed >= RIBBON_END;
     heart.visible = elapsed >= RIBBON_END;
+    if (firstHeart) { heartCelebrated = true; window.dispatchEvent(new Event('noel:heart-appeared')); }
     tipLight.visible = heart.visible;
     cometCore.visible = meteor.visible;
     renderLights();
