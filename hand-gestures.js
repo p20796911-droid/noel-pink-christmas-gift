@@ -47,14 +47,21 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       const vision = await FilesetResolver.forVisionTasks(
         'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
       );
-      landmarker = await HandLandmarker.createFromOptions(vision, {
+      const options = {
         baseOptions: {
           modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
           delegate: 'GPU'
         },
         runningMode: 'VIDEO',
         numHands: 1
-      });
+      };
+      try {
+        landmarker = await HandLandmarker.createFromOptions(vision, options);
+      } catch (gpuError) {
+        console.warn('GPU hand tracking unavailable; falling back to CPU.', gpuError);
+        options.baseOptions.delegate = 'CPU';
+        landmarker = await HandLandmarker.createFromOptions(vision, options);
+      }
       stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }
