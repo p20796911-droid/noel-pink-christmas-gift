@@ -1728,17 +1728,17 @@
     const rect = canvas.getBoundingClientRect();
     return {x:rect.left+(mediaPoint.x+1)*rect.width*.5,y:rect.top+(1-mediaPoint.y)*rect.height*.5};
   };
-  window.noelGalaxyProject = (i, total) => {
-    const h = .09 + .79 * (i + .5) / Math.max(1,total);
+  window.noelGalaxyProject = (i, total, anchor) => {
+    const h = anchor ?? (.08 + .84 * (i + .5) / Math.max(1,total));
     const theta = RIBBON_PHASE - h * RIBBON_TURNS * TAU;
     const turn = theta + sceneYaw.value;
     const base = .14 + 2.13 * Math.pow(1-h,.97) + (.14+.035*Math.sin(theta*2+h*13))*(1-h);
-    const r = base * (camera.aspect < .8 ? 1.85 : 2.65) + .28;
-    const drift = motion.value * .055 * Math.sin(clock.value*.35+i*2.39996);
-    const x = Math.cos(turn)*r+drift;
-    const z = Math.sin(turn)*r;
-    const y = 2.85 + (TREE_BOTTOM+(TREE_TOP-.11-TREE_BOTTOM)*h-2.85)*1.30 + .14*Math.sin(i*2.39996);
-    mediaPoint.set(x,y,z);
+    const spread = THREE.MathUtils.smoothstep(gestureScatter.value,0,1);
+    const r = base * (1 + 2.30 * spread);
+    const nearArc = THREE.MathUtils.smoothstep(Math.sin(turn),-.35,.62);
+    const centerY = TREE_BOTTOM+(TREE_TOP-.11-TREE_BOTTOM)*h+.18*Math.cos(turn)*nearArc*(1-h);
+    const y = 2.85 + (centerY-2.85)*(1+.30*spread);
+    mediaPoint.set(Math.cos(turn)*r,y,Math.sin(turn)*r);
     mediaView.copy(mediaPoint).applyMatrix4(camera.matrixWorldInverse);
     const depth = Math.max(1,-mediaView.z);
     mediaPoint.project(camera);
