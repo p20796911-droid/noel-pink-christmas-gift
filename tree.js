@@ -620,70 +620,55 @@
       }
 
       if (gestureScatter > 0.001 && layer > 1.5 && layer < 9.5) {
-        if (layer > 8.1 && layer < 8.4) {
-          if (origin.y < -0.5) {
-            // A luminous nucleus gives the four spiral arms a bright center.
-            point = vec3(0.0, 2.84, 0.0);
-            particleColor = mix(vec3(1.42, 0.58, 1.18), vec3(1.82, 1.48, 1.72), step(0.55, fract(phase)));
-            opacity = gestureScatter * (0.78 + 0.22 * sin(time * 1.7 + phase * 5.0));
-            size *= 1.12;
-          } else if (origin.x > 3.5) {
-            // A continuously expanding ring sends a bright shockwave through the galaxy.
-            float wave = fract(time * 0.17 + spec.z * 0.12);
-            float ringRadius = 0.55 + 4.55 * wave;
-            point = vec3(cos(phase) * ringRadius, 2.84 + origin.z * 0.12, sin(phase) * ringRadius);
-            particleColor = mix(vec3(0.76, 0.20, 1.15), vec3(1.45, 0.86, 1.34), wave);
-            opacity = gestureScatter * (1.0 - smoothstep(0.77, 1.0, wave))
-              * (0.70 + 0.30 * sin(phase * 7.0 + time * 1.8));
-            size *= 1.18;
-            sprayDirection = vec3(cos(phase), 0.0, sin(phase));
+        float u = fract(sin(phase * 127.1 + spec.z * 311.7 + layer * 74.7) * 43758.5453);
+        float v = fract(sin(phase * 269.5 + spec.z * 183.3 + layer * 19.1) * 24634.6345);
+        float w = fract(sin(phase * 53.7 + spec.z * 91.9 + layer * 17.3) * 15731.743);
+        float aspect = clamp(screenSize.x / max(screenSize.y, 1.0), 0.50, 2.3);
+        float radius = 2.0 + 7.8 * sqrt(v);
+        float theta = phase + (1.0 - gestureScatter) * 1.25;
+        // A deep, tilted star river, surrounded by widely distributed foreground and background stars.
+        float x = cos(theta) * radius * min(aspect, 1.65);
+        float y = sin(theta) * radius * 0.68;
+        float z = (w - 0.5) * 13.0;
+        if (w < 0.46) {
+          y = x * 0.34 + sin(theta * 1.7 + v * 5.0) * 1.2 + (w - 0.23) * 4.3;
+          z = (w - 0.5) * 10.0;
+        }
+        vec3 star = vec3(x, 2.85 + y, z);
+        star.xz = rotation(sceneYaw) * star.xz;
+        star += vec3(0.045 * sin(time * 0.35 + phase), 0.04 * cos(time * 0.28 + phase), 0.0) * motion;
+        float spread = smoothstep(0.0, 1.0, gestureScatter);
+        bool extra = layer > 8.1 && layer < 8.4;
+        if (extra) {
+          // A brief ring at the instant of opening, then it dissolves into the night.
+          if (origin.x > 3.5) {
+            float r = mix(0.3, 10.0, spread);
+            star = vec3(cos(phase)*r*min(aspect,1.65), 2.85+sin(phase)*r*0.70, (w-0.5)*0.6);
+            opacity = sin(spread*3.1415927) * 0.42;
+            particleColor = vec3(1.15,0.59,1.10);
+            style = 0.0;
+            size = 2.8;
           } else {
-            // Four luminous spiral arms with a dense, glowing inner core.
-            float arm = origin.x;
-            float radial = origin.y;
-            float spiralAngle = arm * 1.5707963 + radial * 2.72 + time * 0.035 + phase * 0.025;
-            float radius = 0.72 + radial * 4.52;
-            float drift = sin(time * 0.42 + phase * 3.0) * 0.035;
-            point = vec3(cos(spiralAngle) * (radius + drift),
-              2.84 + origin.z + sin(time * 0.55 + phase * 4.0) * 0.035,
-              sin(spiralAngle) * (radius + drift));
-            float pulse = 0.72 + 0.28 * sin(time * (0.9 + radial) + phase * 9.0);
-            vec3 armColor = arm < 0.5 ? vec3(1.42, 0.30, 0.82)
-              : arm < 1.5 ? vec3(0.77, 0.34, 1.46)
-              : arm < 2.5 ? vec3(0.48, 0.73, 1.42) : vec3(1.46, 0.82, 0.49);
-            particleColor = armColor * (0.78 + radial * 0.28);
-            opacity = gestureScatter * (style > 2.5 ? 1.0 : style > 1.5 ? 0.34 : 0.78) * pulse;
-            size *= style > 2.5 ? 1.34 : style > 1.5 ? 1.12 : 1.18;
+            opacity = spread * (0.24 + 0.50*u);
+            particleColor = mix(vec3(0.38,0.52,1.04),vec3(1.12,0.70,0.91),v);
+            style = u > 0.985 ? 3.0 : 0.0;
+            size = u > 0.985 ? 8.0 + v*5.0 : 1.1 + v*2.0;
           }
+          point = star;
         } else {
-          // The original tree becomes a four-armed spiral galaxy instead of a spherical cloud.
-          float starSeed = fract(sin(spec.y * 127.1 + spec.z * 311.7 + layer * 74.7) * 43758.5453);
-          float radialSeed = fract(sin(spec.y * 269.5 + spec.z * 183.3 + layer * 19.1) * 24634.6345);
-          float armSeed = fract(sin(spec.y * 53.7 + spec.z * 91.9 + layer * 17.3) * 15731.743);
-          float arm = floor(armSeed * 4.0);
-          float radial = pow(radialSeed, 0.72);
-          float spiralAngle = arm * 1.5707963 + radial * 2.65 + phase * 0.12;
-          float diffuseAngle = phase;
-          float armMask = step(0.20, fract(armSeed * 3.7));
-          float starAngle = mix(diffuseAngle, spiralAngle, armMask);
-          float diffuseRadius = 1.0 + radialSeed * 4.2;
-          float spiralRadius = 0.62 + radial * 4.65;
-          float starRadius = mix(diffuseRadius, spiralRadius, armMask);
-          float starElevation = (fract(spec.z * 1.37 + spec.y * 0.17) - 0.5) * 0.92;
-          float drift = sin(time * 0.31 + spec.y * 5.0) * 0.10;
-          vec3 starPoint = vec3(cos(starAngle) * (starRadius + drift),
-            2.84 + starElevation, sin(starAngle) * (starRadius + drift));
-          point = mix(point, starPoint, gestureScatter);
-
-          vec3 starTint = mix(vec3(0.39, 0.12, 0.72), vec3(1.32, 0.70, 1.20), starSeed);
-          if (starSeed > 0.86) {
-            starTint = mix(starTint, vec3(1.62, 1.34, 1.56), 0.78);
-            style = mix(style, 3.0, gestureScatter);
-          }
-          particleColor = mix(particleColor, starTint, gestureScatter * 0.94);
-          float starTwinkle = 0.68 + 0.32 * sin(time * (0.8 + starSeed * 2.0) + spec.y * 13.0);
-          opacity *= mix(1.0, 1.24 + starTwinkle * 0.44, gestureScatter);
-          size *= mix(1.0, mix(0.94, 1.72, starSeed), gestureScatter);
+          point = mix(point,star,spread);
+          vec3 color = u < 0.24 ? vec3(0.53,0.72,1.18) :
+                       u < 0.48 ? vec3(0.88,0.56,1.19) :
+                       u < 0.72 ? vec3(1.16,0.69,0.92) : vec3(1.12,0.96,0.80);
+          float glint = step(0.998,u);
+          color = mix(color,vec3(1.54,1.34,1.46),glint);
+          float pulse = 0.70 + 0.30*sin(time*(0.6+v*1.1)*motion+phase*7.0);
+          float visibility = (u < 0.79 ? 0.0 : u < 0.94 ? 0.26 : 0.54) * pulse;
+          visibility = mix(visibility,0.85*pulse,glint);
+          opacity = mix(opacity,visibility,spread);
+          particleColor = mix(particleColor,color,spread);
+          size = mix(size,glint>0.5 ? 10.0+v*4.0 : 1.4+v*2.7,spread);
+          if(spread>0.45)style=glint>0.5 ? 3.0 : 0.0;
         }
       }
 
@@ -1023,7 +1008,7 @@
       size: 1.25 + Math.pow(Math.random(), 1.4) * 2.55
     };
   });
-  const galaxy = nonHeartTemplate ? null : addLayer(8.25, count(9800, 4300), i => {
+  const galaxy = nonHeartTemplate ? null : addLayer(8.25, count(1900, 900), i => {
     if (i < 4) {
       return {
         point: [0, 2.84, 0],
@@ -1034,7 +1019,7 @@
         sequence: 0
       };
     }
-    const shock = i % 13 === 0;
+    const shock = i % 23 === 0;
     const haze = !shock && i % 29 === 0;
     const glint = !shock && !haze && i % 23 === 0;
     const arm = i % 4;
@@ -1389,27 +1374,6 @@
           return curtain + vec4(night * haze, haze) * (1.0 - curtain.a);
         }
         if (fireworksScene) return curtain + vec4(fireworkAir(ray), 0.70) * (1.0 - curtain.a);
-        if (gestureScatter > 0.001) {
-          vec2 p = (texCoord - vec2(0.5, 0.49)) * vec2(1.15, 1.72);
-          float noiseA = snow(texCoord * vec2(8.0, 13.0) + vec2(time * 0.012, -time * 0.009));
-          float ribbonA = exp(-pow((p.y - 0.19 * sin(p.x * 3.7 + time * 0.055)) * 3.0, 2.0)) * exp(-p.x * p.x * 1.20);
-          float ribbonB = exp(-pow((p.y + 0.27 * sin(p.x * 2.65 - time * 0.041) + 0.11) * 2.45, 2.0)) * exp(-p.x * p.x * 0.86);
-          float core = exp(-dot(p * vec2(1.15, 2.25), p * vec2(1.15, 2.25)) * 1.7);
-          float cloud = ribbonA * (0.28 + 0.72 * noiseA) + ribbonB * (0.20 + 0.80 * (1.0 - noiseA)) * 0.72;
-          vec3 nebula = vec3(0.24, 0.045, 0.43) * ribbonA + vec3(0.49, 0.075, 0.34) * ribbonB * 0.64 + vec3(0.11, 0.16, 0.48) * core * 0.42;
-          vec2 cell = floor(texCoord * vec2(128.0, 84.0));
-          float seed = hash(cell);
-          vec2 offset = vec2(fract(seed * 127.1), fract(seed * 311.7));
-          vec2 star = fract(texCoord * vec2(128.0, 84.0)) - (0.12 + offset * 0.76);
-          float starRadius = length(star);
-          float starPoint = (1.0 - smoothstep(0.0, 0.075, starRadius)) * step(0.978, seed);
-          float starPulse = 0.55 + 0.45 * sin(time * (1.1 + seed * 2.6) + seed * 70.0);
-          vec3 starColor = mix(vec3(0.56, 0.34, 1.0), vec3(1.0, 0.70, 0.91), fract(seed * 19.19));
-          nebula += starColor * starPoint * starPulse * 1.25;
-          float alpha = gestureScatter * clamp(0.055 + cloud * 0.34 + core * 0.10 + starPoint * 0.48, 0.0, 0.48);
-          vec4 galaxySky = vec4(nebula * (0.62 + 0.54 * cloud) * alpha, alpha);
-          return curtain + galaxySky * (1.0 - curtain.a);
-        }
         return curtain;
       }
 
@@ -1457,10 +1421,25 @@
       vec4 viewRay = inverseProjection * vec4(texCoord * 2.0 - 1.0, 1.0, 1.0);
       vec3 ray = normalize(mat3(viewToWorld) * viewRay.xyz);
       vec4 background = landscape(ray);
+      if (!silverScene && !fireworksScene && gestureScatter > 0.001) {
+        vec2 p = texCoord - vec2(0.5);
+        float n = snow(texCoord * vec2(7.0,11.0) + vec2(time*0.004,-time*0.003));
+        float band = p.y - p.x*0.34 - 0.075*sin(p.x*5.8);
+        float cloud = exp(-pow(band*6.3,2.0)) * (0.35+0.65*n);
+        vec3 night = vec3(0.025,0.017,0.060);
+        night += mix(vec3(0.075,0.045,0.19),vec3(0.23,0.075,0.20),n)*cloud*0.68;
+        vec2 grid = texCoord * vec2(110.0,76.0);
+        float seed = hash(floor(grid));
+        vec2 offset = vec2(fract(seed*127.1),fract(seed*311.7));
+        float d = length(fract(grid)-(0.14+offset*0.72));
+        float star = (1.0-smoothstep(0.015,0.105,d))*step(0.966,seed);
+        night += mix(vec3(0.48,0.57,0.91),vec3(0.98,0.77,0.91),fract(seed*19.19))*star*(0.60+0.25*sin(seed*90.0+time*0.7));
+        background = mix(background,vec4(night,1.0),smoothstep(0.0,1.0,gestureScatter));
+      }
       vec4 scene = texture2D(sharp, texCoord);
       vec3 glow = texture2D(bloom, texCoord).rgb;
       vec3 bloomTint = fireworksScene ? vec3(0.61, 0.48, 0.33) :
-        silverScene ? vec3(0.39, 0.45, 0.51) : mix(vec3(0.52, 0.40, 0.49), vec3(0.88, 0.54, 1.12), gestureScatter);
+        silverScene ? vec3(0.39, 0.45, 0.51) : mix(vec3(0.52, 0.40, 0.49), vec3(0.44, 0.36, 0.60), gestureScatter);
       vec3 exposed = scene.rgb * 0.84 + glow * bloomTint;
       gl_FragColor = vec4(1.0 - exp(-exposed), 1.0);
       #include <colorspace_fragment>
@@ -1474,7 +1453,7 @@
   let mobileMirrorCleared = false;
   function renderGroundMirror() {
     if (!reflectedTarget) return;
-    if (mobileQuality) {
+    if (mobileQuality || gestureScatter.value > 0.02) {
       if (!mobileMirrorCleared) {
         renderer.setRenderTarget(reflectedTarget);
         renderer.clear();
@@ -1483,6 +1462,7 @@
       }
       return;
     }
+    mobileMirrorCleared = false;
     // Mirror the view about y=0 and flip its horizontal axis to keep face winding.
     reflectedCamera.matrixWorld.multiplyMatrices(mirrorFloor, camera.matrixWorld).multiply(mirrorViewX);
     reflectedCamera.matrixWorldInverse.copy(reflectedCamera.matrixWorld).invert();
@@ -1605,6 +1585,26 @@
   }, mobileQuality);
   if (nonHeartTemplate) gift.visible = false;
 
+  // A short click/tap on the real 3D gift opens the memory album, not a fixed screen hotspot.
+  const giftRay = new THREE.Raycaster();
+  giftRay.layers.set(1);
+  const giftPointer = new THREE.Vector2();
+  let giftPress = null;
+  canvas.addEventListener('pointerdown', event => {
+    if(event.isPrimary && event.button === 0) giftPress={x:event.clientX,y:event.clientY,id:event.pointerId};
+  });
+  canvas.addEventListener('pointercancel',()=>{giftPress=null;});
+  canvas.addEventListener('pointerup', event => {
+    const press=giftPress;giftPress=null;
+    if(!press || press.id!==event.pointerId || Math.hypot(event.clientX-press.x,event.clientY-press.y)>9 || !gift.visible || window.noelGift?.isOpen)return;
+    const rect=canvas.getBoundingClientRect();
+    giftPointer.set((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2);
+    giftRay.setFromCamera(giftPointer,camera);
+    if(giftRay.intersectObject(gift,true).length)window.noelGift?.open();
+  });
+  let giftOpenedAt=-Infinity;
+  window.addEventListener('noel:gift-open',()=>{giftOpenedAt=performance.now();});
+
   function animateGift(elapsed) {
     const smooth = THREE.MathUtils.smoothstep;
     const open = smooth(elapsed, 0.62, START + 0.13);
@@ -1613,7 +1613,8 @@
     const entrance = smooth(elapsed, 0, 0.38);
     gift.visible = entrance > 0.001;
     gift.scale.setScalar(entrance * THREE.MathUtils.lerp(1, 0.53, settle));
-    lid.rotation.x = -open * 1.82;
+    const surprise = Math.max(0,1-(performance.now()-giftOpenedAt)/650);
+    lid.rotation.x = -open * 1.82 - Math.sin(surprise*Math.PI)*0.55;
     gift.rotation.y = -0.29 - sceneYaw.value;
     wrapping.color.lerpColors(initialWrapping, restingWrapping, settle);
     satin.color.lerpColors(initialSatin, restingSatin, settle);
@@ -1640,7 +1641,7 @@
       );
       holder.rotation.set(0, Math.PI / 2 - angle,
         motion.value * Math.sin(clock.value * 2.4 + height * 27) * 0.072);
-      holder.scale.setScalar(appear * lerp(1.19, 0.78, height));
+      holder.scale.setScalar(appear * lerp(1.19, 0.78, height) * (1-THREE.MathUtils.smoothstep(gestureScatter.value,0.05,0.8)));
     }
   }
 
@@ -1682,9 +1683,9 @@
     zoom = Math.min(zoom, 1.88 / Math.max(top - bottom, 0.001));
     const artCenter = (top + bottom) * 0.5;
     if (shot) zoom *= THREE.MathUtils.lerp(1, shot.zoom, camera.aspect < 1 ? 0.72 : 1);
-    zoom *= THREE.MathUtils.lerp(1, 0.59, gestureScatter.value);
+    zoom *= THREE.MathUtils.lerp(1, 0.82, gestureScatter.value);
 
-    particleZoom.value = zoom * THREE.MathUtils.lerp(1, 1.28, gestureScatter.value);
+    particleZoom.value = zoom * THREE.MathUtils.lerp(1, 1.05, gestureScatter.value);
     camera.zoom = zoom;
     camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[9] += zoom * artCenter - frameCenter + (shot?.shift ?? 0);
@@ -1718,6 +1719,7 @@
 
   let start;
   let greetingStarted = false;
+  let introSkipped = false;
   function frame(now) {
     start ??= now;
     noelInput.update(now);
@@ -1725,7 +1727,8 @@
     motion.value = reducedMotion.matches ? 0 : 1;
     clock.value = motion.value ? (now - start) / 1000 : 0;
     sceneYaw.value = noelInput.yaw * 0.73 + 0.27 * Math.sin(clock.value * 0.30);
-    intro.value = motion.value ? clock.value : ready;
+    if (!nonHeartTemplate && gestureScatter.value > 0.01) introSkipped = true;
+    intro.value = motion.value ? (introSkipped ? Math.max(clock.value, ready) : clock.value) : ready;
     const elapsed = intro.value;
     if (fireworks || Math.abs(appliedZoom - noelInput.zoom) > 0.0001 ||
         Math.abs(appliedPitch - noelInput.pitch) > 0.0001 ||
