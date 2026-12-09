@@ -639,7 +639,23 @@
         star += vec3(0.045 * sin(time * 0.35 + phase), 0.04 * cos(time * 0.28 + phase), 0.0) * motion;
         float spread = smoothstep(0.0, 1.0, gestureScatter);
         bool extra = layer > 8.1 && layer < 8.4;
-        if (extra) {
+        if (!silverScene && layer > 2.5 && layer < 3.5 && position.y < 0.5) {
+          // Unfurl the luminous original ribbon into a wide open helix.
+          vec3 center = ribbonPath(spec.z);
+          vec3 unfurled = center;
+          unfurled.xz *= mix(1.0, 3.30, spread);
+          unfurled.y = 2.85 + (center.y - 2.85) * mix(1.0, 1.30, spread);
+          unfurled += (point - center) * mix(1.0, 2.0, spread);
+          point = unfurled;
+          vec3 pearl = mix(vec3(1.08,0.55,0.82),vec3(1.48,1.23,1.04),position.x);
+          particleColor = mix(particleColor,pearl,spread);
+          opacity = mix(opacity, (0.28+0.44*position.x)*twinkle, spread);
+          size = mix(size,1.5+2.1*position.x,spread);
+          if(spread>0.5)style=fract(phase*7.7)>0.995 ? 3.0 : 0.0;
+        } else if (!silverScene && ((layer > 3.5 && layer < 4.5) || layer > 8.5)) {
+          opacity *= mix(1.0,0.72,spread);
+          particleColor=mix(particleColor,vec3(1.38,1.02,1.21),spread*0.45);
+        } else if (extra) {
           // A brief ring at the instant of opening, then it dissolves into the night.
           if (origin.x > 3.5) {
             float r = mix(0.3, 10.0, spread);
@@ -660,14 +676,14 @@
           vec3 color = u < 0.24 ? vec3(0.53,0.72,1.18) :
                        u < 0.48 ? vec3(0.88,0.56,1.19) :
                        u < 0.72 ? vec3(1.16,0.69,0.92) : vec3(1.12,0.96,0.80);
-          float glint = step(0.998,u);
+          float glint = step(0.996,u);
           color = mix(color,vec3(1.54,1.34,1.46),glint);
           float pulse = 0.70 + 0.30*sin(time*(0.6+v*1.1)*motion+phase*7.0);
-          float visibility = (u < 0.79 ? 0.0 : u < 0.94 ? 0.26 : 0.54) * pulse;
+          float visibility = (u < 0.48 ? 0.05 : u < 0.88 ? 0.42 : 0.78) * pulse;
           visibility = mix(visibility,0.85*pulse,glint);
           opacity = mix(opacity,visibility,spread);
           particleColor = mix(particleColor,color,spread);
-          size = mix(size,glint>0.5 ? 10.0+v*4.0 : 1.4+v*2.7,spread);
+          size = mix(size,glint>0.5 ? 14.0+v*6.0 : 1.8+v*3.4,spread);
           if(spread>0.45)style=glint>0.5 ? 3.0 : 0.0;
         }
       }
@@ -1426,8 +1442,8 @@
         float n = snow(texCoord * vec2(7.0,11.0) + vec2(time*0.004,-time*0.003));
         float band = p.y - p.x*0.34 - 0.075*sin(p.x*5.8);
         float cloud = exp(-pow(band*6.3,2.0)) * (0.35+0.65*n);
-        vec3 night = vec3(0.025,0.017,0.060);
-        night += mix(vec3(0.075,0.045,0.19),vec3(0.23,0.075,0.20),n)*cloud*0.68;
+        vec3 night = vec3(0.008,0.006,0.017);
+        night += mix(vec3(0.075,0.045,0.19),vec3(0.23,0.075,0.20),n)*cloud*0.35;
         vec2 grid = texCoord * vec2(110.0,76.0);
         float seed = hash(floor(grid));
         vec2 offset = vec2(fract(seed*127.1),fract(seed*311.7));
