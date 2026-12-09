@@ -1637,7 +1637,7 @@
     const settle = smooth(elapsed, START + 0.88, IMPACT - 0.38);
     const entrance = smooth(elapsed, 0, 0.38);
     const gathered = 1 - smooth(gestureScatter.value,.04,.68);
-    gift.visible = entrance > 0.001 && gathered > .01 && (elapsed < ready || !window.noelGift?.count);
+    gift.visible = entrance > 0.001 && gathered > .01;
     gift.scale.setScalar(entrance * THREE.MathUtils.lerp(1, 0.53, settle) * gathered);
     const surprise = Math.max(0,1-(performance.now()-giftOpenedAt)/650);
     lid.rotation.x = -open * 1.82 - Math.sin(surprise*Math.PI)*0.55;
@@ -1721,6 +1721,13 @@
   // Project memory stars with the same camera, yaw and helix as the particle river.
   const mediaPoint = new THREE.Vector3();
   const mediaView = new THREE.Vector3();
+  window.noelGiftOrigin = () => {
+    mediaPoint.copy(gift.position);
+    mediaPoint.y += .30;
+    mediaPoint.project(camera);
+    const rect = canvas.getBoundingClientRect();
+    return {x:rect.left+(mediaPoint.x+1)*rect.width*.5,y:rect.top+(1-mediaPoint.y)*rect.height*.5};
+  };
   window.noelGalaxyProject = (i, total) => {
     const h = .09 + .79 * (i + .5) / Math.max(1,total);
     const theta = RIBBON_PHASE - h * RIBBON_TURNS * TAU;
