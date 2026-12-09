@@ -648,6 +648,8 @@
           unfurled += (point - center) * mix(1.0, 2.0, spread);
           point = unfurled;
           vec3 pearl = mix(vec3(1.08,0.55,0.82),vec3(1.48,1.23,1.04),position.x);
+          float goldGrain = step(0.72,fract(phase*19.37));
+          pearl = mix(pearl,vec3(1.62,1.13,0.48),goldGrain*0.83);
           particleColor = mix(particleColor,pearl,spread);
           opacity = mix(opacity, (0.28+0.44*position.x)*twinkle, spread);
           size = mix(size,1.5+2.1*position.x,spread);
@@ -667,6 +669,7 @@
           } else {
             opacity = spread * (0.24 + 0.50*u);
             particleColor = mix(vec3(0.38,0.52,1.04),vec3(1.12,0.70,0.91),v);
+            particleColor = mix(particleColor,vec3(1.38,0.95,0.40),step(0.78,w));
             style = u > 0.985 ? 3.0 : 0.0;
             size = u > 0.985 ? 8.0 + v*5.0 : 1.1 + v*2.0;
           }
@@ -675,9 +678,9 @@
           point = mix(point,star,spread);
           vec3 color = u < 0.24 ? vec3(0.53,0.72,1.18) :
                        u < 0.48 ? vec3(0.88,0.56,1.19) :
-                       u < 0.72 ? vec3(1.16,0.69,0.92) : vec3(1.12,0.96,0.80);
+                       u < 0.80 ? vec3(1.16,0.69,0.92) : vec3(1.36,0.98,0.46);
           float glint = step(0.996,u);
-          color = mix(color,vec3(1.54,1.34,1.46),glint);
+          color = mix(color,mix(vec3(1.54,1.34,1.46),vec3(1.65,1.22,0.61),step(0.65,w)),glint);
           float pulse = 0.70 + 0.30*sin(time*(0.6+v*1.1)*motion+phase*7.0);
           float visibility = (u < 0.48 ? 0.05 : u < 0.88 ? 0.42 : 0.78) * pulse;
           visibility = mix(visibility,0.85*pulse,glint);
@@ -1449,7 +1452,9 @@
         vec2 offset = vec2(fract(seed*127.1),fract(seed*311.7));
         float d = length(fract(grid)-(0.14+offset*0.72));
         float star = (1.0-smoothstep(0.015,0.105,d))*step(0.966,seed);
-        night += mix(vec3(0.48,0.57,0.91),vec3(0.98,0.77,0.91),fract(seed*19.19))*star*(0.60+0.25*sin(seed*90.0+time*0.7));
+        vec3 starTint = mix(vec3(0.48,0.57,0.91),vec3(0.98,0.77,0.91),fract(seed*19.19));
+        starTint = mix(starTint,vec3(1.0,0.81,0.48),step(0.80,fract(seed*31.7)));
+        night += starTint*star*(0.60+0.25*sin(seed*90.0+time*0.7));
         background = mix(background,vec4(night,1.0),smoothstep(0.0,1.0,gestureScatter));
       }
       vec4 scene = texture2D(sharp, texCoord);
