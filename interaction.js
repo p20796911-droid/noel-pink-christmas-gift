@@ -229,7 +229,11 @@ const noelInput = (() => {
 
   return {
     update, cursor, aurora: auroraCanvas,
-    setGestureSpread(value) { gestureSpread = value == null ? null : clamp(value, 0, 1); aim(sceneRect.left + sceneRect.width * 0.5, sceneRect.top + sceneRect.height * 0.52); },
+    setGestureSpread(value) {
+      gestureSpread = value == null ? null : clamp(value, 0, 1);
+      if (value == null) hasPointer = false;
+      else aim(sceneRect.left + sceneRect.width * 0.5, sceneRect.top + sceneRect.height * 0.52);
+    },
     zoomBy(multiplier) { multiplyZoom(multiplier); },
     rotateBy(dx, dy = 0) { rotate(dx, dy); },
     heartBurst() { window.dispatchEvent(new CustomEvent('noel:gesture-heart')); },
