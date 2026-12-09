@@ -20,6 +20,10 @@
     font-family:"Noto Serif SC", "Songti SC", STSong, SimSun, serif;
     overflow:hidden;
   }
+  body{background:radial-gradient(ellipse at 50% 35%,#322040 0%,#170e29 49%,#080713 100%);}
+  .winter-backdrop{position:fixed;inset:0;pointer-events:none;overflow:hidden;}
+  .winter-backdrop::before{content:'';position:absolute;width:clamp(45px,7vw,92px);aspect-ratio:1;top:13%;left:12%;border-radius:50%;background:radial-gradient(circle at 36% 36%,#fef1e7,#d2b9dc 70%);box-shadow:0 0 45px #e8bbef26;opacity:.42;}
+  .winter-backdrop::after{content:'';position:absolute;inset:65% 0 0;background:linear-gradient(#322342,#171221 65%);clip-path:polygon(0 43%,9% 25%,17% 39%,28% 4%,37% 42%,50% 23%,59% 40%,70% 10%,80% 39%,90% 20%,100% 35%,100% 100%,0 100%);opacity:.44;}
   #sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;}
   :root[data-tree-template="fireworks"]{
     --bg:#07070b;
@@ -210,10 +214,33 @@
   @media (orientation:portrait) and (prefers-reduced-motion:reduce){
     .poem-window{touch-action:pan-y;overscroll-behavior:contain;}
   }
+  [hidden]{display:none!important}
+  #scene-actions{position:fixed;z-index:5;left:50%;bottom:max(65px,calc(env(safe-area-inset-bottom) + 58px));transform:translateX(-50%);display:flex;gap:5px;align-items:center;justify-content:center;width:max-content;max-width:calc(100% - 16px);padding:6px;border:1px solid #d897c047;border-radius:16px;background:#1b1027db;font:12px/1.2 system-ui,sans-serif;box-shadow:0 6px 20px #08041366;flex-wrap:wrap;}
+  #scene-actions button,.gift-bar button,.gift-head button{min-height:36px;border:1px solid #b481ac70;background:#34243d;color:#ffe6f5;padding:7px 10px;border-radius:9px;font:600 12px system-ui,sans-serif;cursor:pointer;white-space:nowrap;}
+  #scene-actions #gift-open{background:#f2b7d8;color:#361a30;border-color:#f2b7d8;}
+  #scene-actions button:hover,.gift-bar button:hover{filter:brightness(1.2);}
+  #gift-album{position:fixed;inset:0;margin:auto;width:min(760px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;background:#170e23f8;color:#ffedf8;border:1px solid #db9dc674;border-radius:20px;box-shadow:0 0 70px #d16fc72b;overflow:hidden;font:14px system-ui,sans-serif;}
+  #gift-album::backdrop{background:#080611c9;}
+  .gift-card{display:flex;flex-direction:column;gap:12px;padding:14px;animation:gift-arrive .35s ease-out both;}
+  @keyframes gift-arrive{from{opacity:0;transform:translateY(18px) scale(.93)}to{opacity:1;transform:none}}
+  .gift-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0;}
+  .gift-head>div{min-width:0;flex:1}.gift-kicker{color:#d5a0c6;font-size:11px;letter-spacing:.16em;margin-bottom:3px}
+  #gift-media-title{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5;}
+  #gift-media-viewport{width:100%;height:min(62dvh,520px);min-height:100px;overflow:auto;overscroll-behavior:contain;background:#090711;border:1px solid #7f5d803b;border-radius:12px;touch-action:pan-x pan-y;}
+  #gift-media-stage{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-width:100%;min-height:100%;}
+  .gift-media{display:block;width:100%;height:100%;object-fit:contain;user-select:none;}
+  .gift-empty{color:#f9bbdd;text-align:center;max-width:260px;line-height:2;padding:20px;font:17px/2 "Songti SC",serif;}
+  .gift-bar{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;}
+  .gift-bar button:disabled{opacity:.38;cursor:default;}#gift-counter{min-width:46px;text-align:center;color:#e7b9d8;font-size:12px;}
+  .gift-hint{font-size:11px;color:#cbaac9;text-align:center;line-height:1.4;}
+  .gift-is-open #scene-actions,.gift-is-open #gesture-controls{visibility:hidden;}
+  @media(orientation:portrait){#scene-actions{bottom:max(66px,calc(env(safe-area-inset-bottom) + 57px));}#sound-toggle ~ .stage .wish-panel{bottom:max(112px,calc(env(safe-area-inset-bottom) + 100px));}.winter-backdrop::before{left:8%;top:17%;}}
+  @media(max-width:390px){#scene-actions{gap:3px;padding:5px;}#scene-actions button{padding:7px 6px;font-size:11px;}#gesture-status{max-width:98px;}}
+  @media(prefers-reduced-motion:reduce){.gift-card{animation:none;}}
 </style>
 </head>
 <body>
-<canvas id="sky" aria-hidden="true"></canvas>
+<div class="winter-backdrop" aria-hidden="true"></div><canvas id="sky" aria-hidden="true"></canvas>
 <audio id="soundtrack" src="soundtrack.mp3" preload="auto" loop></audio>
 <button id="sound-toggle" type="button">开启声音</button>
 <div id="gesture-controls" aria-label="摄像头手势控制"><button id="gesture-start" type="button">开启手势互动</button><button id="gesture-stop" class="secondary" type="button" hidden>关闭摄像头</button><span id="gesture-status" role="status" aria-live="polite">无需摄像头也可拖动旋转、双指缩放。</span></div>
@@ -262,6 +289,18 @@
 <script src="photos.js"></script>
 <script src="silver.js"></script>
 <script src="fireworks.js"></script>
+<div id="scene-actions" aria-label="圣诞树操作">
+  <button id="gift-open" type="button">🎁 打开礼物</button><button id="scene-expand" type="button">星河展开</button><button id="scene-gather" type="button">聚合</button><button id="scene-zoom-in" type="button" aria-label="放大圣诞树">＋</button><button id="scene-zoom-out" type="button" aria-label="缩小圣诞树">－</button><button id="scene-rotate" type="button" aria-label="旋转3D视角">↻</button><button id="scene-heart" type="button" aria-label="爱心特效">♡</button>
+</div>
+<dialog id="gift-album" aria-labelledby="gift-media-title">
+  <div class="gift-card">
+    <div class="gift-head"><div><p class="gift-kicker">A GIFT FOR YOU · 珍藏回忆</p><h2 id="gift-media-title">一份心意</h2></div><button id="gift-close" type="button" aria-label="关闭礼物相册">关闭 ✕</button></div>
+    <div id="gift-media-viewport"><div id="gift-media-stage"></div></div>
+    <div class="gift-bar"><button id="gift-prev" type="button">‹ 上一张</button><span id="gift-counter"></span><button id="gift-next" type="button">下一张 ›</button><button id="gift-minus" type="button" aria-label="缩小媒体">－</button><button id="gift-reset" type="button" aria-label="还原媒体大小">100%</button><button id="gift-plus" type="button" aria-label="放大媒体">＋</button></div>
+    <p class="gift-hint">照片与视频可放大至 400% · 双指捏合 / 滚轮 / 按钮 · 视频点击播放</p>
+  </div>
+</dialog>
+<script src="gift.js"></script>
 <script src="tree.js"></script>
 <script src="music.js"></script>
 <script src="hand-gestures.js" type="module"></script>
