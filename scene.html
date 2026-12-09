@@ -15,7 +15,7 @@
   *{margin:0;padding:0;box-sizing:border-box;}
   html,body{height:100%;}
   body{
-    background:var(--bg);
+    background:radial-gradient(ellipse at 50% 34%,#24112f 0%,#120b20 52%,#05060d 100%);
     color:var(--white);
     font-family:"Noto Serif SC", "Songti SC", STSong, SimSun, serif;
     overflow:hidden;
@@ -32,7 +32,17 @@
   [data-tree-template="fireworks"][data-tree-theme="pine"]{--pink:#70cf9a;--pink-soft:#b3f5d0;}
   [data-tree-template="fireworks"][data-tree-theme="festive"]{--pink:#bdadff;--pink-soft:#ffdda2;}
   [data-tree-template="fireworks"] #sky{filter:sepia(.72);opacity:.66;}
-  #gesture-controls{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;max-width:min(92vw,390px);padding:9px 11px;border:1px solid #d98ab66b;border-radius:13px;background:#1b1020d9;color:#ffe7f4;backdrop-filter:blur(14px);font:12px/1.4 system-ui,sans-serif;box-shadow:0 8px 28px #0006}\n  #gesture-controls button{border:1px solid #f0a9ce;border-radius:8px;padding:8px 11px;background:#f4b5d6;color:#351629;font-weight:650;white-space:nowrap;cursor:pointer}\n  #gesture-controls button.secondary{background:transparent;color:#f9d9e9;border-color:#89627d}\n  #gesture-status{max-width:170px;color:#f6d5e8}\n  #gesture-status[data-state=error]{color:#ff9fae}\n  #gesture-current{position:fixed;z-index:3;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);padding:7px 13px;border:1px solid #efabd080;border-radius:20px;background:#1b1020bd;color:#ffe7f4;font:12px system-ui,sans-serif;backdrop-filter:blur(10px);pointer-events:none}\n  #gesture-video{position:fixed;width:2px;height:2px;opacity:.001;pointer-events:none;left:-10px;top:-10px}\n  .heart-burst{position:fixed;z-index:4;left:50%;top:48%;pointer-events:none;font-size:clamp(34px,7vw,72px);color:#ff9fd2;text-shadow:0 0 18px #ff54b6,0 0 42px #ff7bc5;animation:heart-burst 1.25s ease-out forwards}\n  @keyframes heart-burst{0%{opacity:0;transform:translate(-50%,-40%) scale(.25)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-145%) scale(1.8)}}\n  @media(max-width:600px){#gesture-controls{left:8px;bottom:max(8px,env(safe-area-inset-bottom));gap:6px;padding:7px}#gesture-controls button{padding:8px 9px}#gesture-status{max-width:115px;font-size:11px}#gesture-current{top:max(8px,env(safe-area-inset-top))}}\n  #sound-toggle{
+  #gesture-controls{position:fixed;z-index:3;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;max-width:min(92vw,390px);padding:9px 11px;border:1px solid #d98ab66b;border-radius:13px;background:#1b1020d9;color:#ffe7f4;backdrop-filter:blur(14px);font:12px/1.4 system-ui,sans-serif;box-shadow:0 8px 28px #0006}
+  #gesture-controls button{border:1px solid #f0a9ce;border-radius:8px;padding:8px 11px;background:#f4b5d6;color:#351629;font-weight:650;white-space:nowrap;cursor:pointer}
+  #gesture-controls button.secondary{background:transparent;color:#f9d9e9;border-color:#89627d}
+  #gesture-status{max-width:170px;color:#f6d5e8}
+  #gesture-status[data-state=error]{color:#ff9fae}
+  #gesture-current{position:fixed;z-index:3;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);padding:7px 13px;border:1px solid #efabd080;border-radius:20px;background:#1b1020bd;color:#ffe7f4;font:12px system-ui,sans-serif;backdrop-filter:blur(10px);pointer-events:none}
+  #gesture-video{position:fixed;width:2px;height:2px;opacity:.001;pointer-events:none;left:-10px;top:-10px}
+  .heart-burst{position:fixed;z-index:4;left:50%;top:48%;pointer-events:none;font-size:clamp(34px,7vw,72px);color:#ff9fd2;text-shadow:0 0 18px #ff54b6,0 0 42px #ff7bc5;animation:heart-burst 1.25s ease-out forwards}
+  @keyframes heart-burst{0%{opacity:0;transform:translate(-50%,-40%) scale(.25)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-145%) scale(1.8)}}
+  @media(max-width:600px){#gesture-controls{left:8px;bottom:max(8px,env(safe-area-inset-bottom));gap:6px;padding:7px}#gesture-controls button{padding:8px 9px}#gesture-status{max-width:115px;font-size:11px}#gesture-current{top:max(8px,env(safe-area-inset-top))}}
+  #sound-toggle{
     position:fixed;
     right:max(14px,env(safe-area-inset-right));
     bottom:max(14px,env(safe-area-inset-bottom));
@@ -205,7 +215,9 @@
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <audio id="soundtrack" src="soundtrack.mp3" preload="auto" loop></audio>
-<button id="sound-toggle" type="button">开启声音</button>\n<div id="gesture-controls" aria-label="摄像头手势控制"><button id="gesture-start" type="button">开启手势互动</button><button id="gesture-stop" class="secondary" type="button" hidden>关闭摄像头</button><span id="gesture-status" role="status" aria-live="polite">无需摄像头也可拖动旋转、双指缩放。</span></div>\n<div id="gesture-current" hidden>等待手势…</div><video id="gesture-video" playsinline muted></video>
+<button id="sound-toggle" type="button">开启声音</button>
+<div id="gesture-controls" aria-label="摄像头手势控制"><button id="gesture-start" type="button">开启手势互动</button><button id="gesture-stop" class="secondary" type="button" hidden>关闭摄像头</button><span id="gesture-status" role="status" aria-live="polite">无需摄像头也可拖动旋转、双指缩放。</span></div>
+<div id="gesture-current" hidden>等待手势…</div><video id="gesture-video" playsinline muted></video>
 <div class="stage">
 
   <section class="handwriting-panel">
@@ -251,6 +263,8 @@
 <script src="silver.js"></script>
 <script src="fireworks.js"></script>
 <script src="tree.js"></script>
-<script src="music.js"></script>\n<script type="module" src="hand-gestures.js"></script>\n<script>window.addEventListener('noel:gesture-heart',()=>{const el=document.createElement('span');el.className='heart-burst';el.textContent='♡';document.body.append(el);setTimeout(()=>el.remove(),1400);});</script>
+<script src="music.js"></script>
+<script src="hand-gestures.js" type="module"></script>
+<script>window.addEventListener('noel:gesture-heart',()=>{const el=document.createElement('span');el.className='heart-burst';el.textContent='♡';document.body.append(el);setTimeout(()=>el.remove(),1400);});</script>
 </body>
 </html>
