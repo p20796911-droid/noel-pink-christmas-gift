@@ -243,8 +243,7 @@
   .galaxy-gift{position:absolute;left:0;top:0;padding:0;border:0;background:none;color:#fff7e9;cursor:pointer;pointer-events:auto;touch-action:manipulation;will-change:transform;outline-offset:2px}
   .galaxy-gift:focus-visible{outline:2px solid #fff0bf;border-radius:50%}
   .galaxy-gift:hover .galaxy-star{filter:brightness(1.25)}
-  .galaxy-box,.galaxy-star{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  .galaxy-box{filter:drop-shadow(0 0 4px #ffd1e0) drop-shadow(0 0 8px #ff9ed266);}
+  .galaxy-star{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .galaxy-star{display:grid;place-items:center;overflow:visible;background:none;border:0;box-shadow:none}
   .galaxy-star::before{content:'';position:absolute;inset:-15%;border-radius:50%;background:radial-gradient(circle,#fff9ebd9 0%,#fff4cc85 10%,color-mix(in srgb,var(--galaxy-ink,#ffa6cf) 66%,transparent) 25%,transparent 62%);opacity:var(--star-brightness,1);pointer-events:none}
   .galaxy-glint{width:82%;height:82%;background:radial-gradient(circle,#fff 0%,#fff8e9 18%,#ffe0a0 45%,var(--galaxy-ink,#ffa6cf) 85%);clip-path:polygon(50% 0%,56% 37%,78% 22%,63% 44%,100% 50%,63% 56%,78% 78%,56% 63%,50% 100%,44% 63%,22% 78%,37% 56%,0% 50%,37% 44%,22% 22%,44% 37%);filter:drop-shadow(0 0 4px var(--galaxy-ink,#ffa6cf));opacity:var(--star-brightness,1)}
@@ -253,7 +252,7 @@
 </style>
 </head>
 <body>
-<div class="winter-backdrop" aria-hidden="true"></div><span class="scene-revision" aria-label="版本">PINK CHRISTMAS · R15</span><canvas id="sky" aria-hidden="true"></canvas>
+<div class="winter-backdrop" aria-hidden="true"></div><span class="scene-revision" aria-label="版本">PINK CHRISTMAS · R16</span><canvas id="sky" aria-hidden="true"></canvas>
 <audio id="soundtrack" src="soundtrack.mp3" preload="none" loop></audio>
 <button id="sound-toggle" type="button">开启声音</button>
 <div id="gesture-controls" aria-label="摄像头手势控制"><button id="gesture-start" type="button">开启手势互动</button><button id="gesture-stop" class="secondary" type="button" hidden>关闭摄像头</button><span id="gesture-status" role="status" aria-live="polite">无需摄像头也可拖动旋转、双指缩放。</span></div>
