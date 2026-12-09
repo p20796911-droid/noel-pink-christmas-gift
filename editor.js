@@ -5,6 +5,94 @@
   const hidePanel = document.getElementById('hide-panel');
   const greeting = document.getElementById('greeting-text');
   const poem = document.getElementById('poem-text');
+  const copyTemplate = document.getElementById('copy-template');
+  const copyHint = document.getElementById('copy-hint');
+  const copyPresets = {
+    winter: { greeting: greeting.value, poem: poem.value },
+    friend: { greeting: 'To My Friend', poem: `TO：我亲爱的朋友
+
+圣诞快乐！
+
+这一年，谢谢你陪我分享快乐，
+也接住那些说不出口的疲惫。
+有些日子平平无奇，
+却因为有你而值得记住。
+
+愿新的一年，我们依然有说不完的话，
+有想见就见的勇气，
+有一起去看的风景，
+也有各自闪闪发光的生活。
+
+愿你常常开心，偶尔幸运，
+每天都被生活温柔以待。
+下一个圣诞，我们还要一起过。` },
+    love: { greeting: 'With Love', poem: `TO：我心动的你
+
+圣诞快乐！
+
+今年的圣诞愿望不多，
+想和你看一场雪，
+想牵着你的手走过亮起彩灯的街道，
+想把每个普通的日子都过成纪念日。
+
+如果星星能够寄出心意，
+这一整片银河，都是写给你的信。
+如果烟花能够替我说话，
+每一次绽放，都在说我喜欢你。
+
+愿以后的冬天，
+身边有你，眼里有光，
+故事很长，我们慢慢写。` },
+    healing: { greeting: 'Be Happy', poem: `TO：努力生活的你
+
+圣诞快乐！
+
+这一年辛苦了。
+那些独自走过的路，
+那些咬牙坚持的时刻，
+都值得一份温柔的奖励。
+
+不必每一天都很厉害，
+也不必急着成为谁期待的样子。
+好好吃饭，好好睡觉，
+把心事交给晚风，把疲惫留在昨天。
+
+愿往后的日子，
+小事有欢喜，大事有底气。
+愿你平安、自在，
+永远拥有重新出发的勇气。` },
+    fun: { greeting: 'Ho Ho Ho', poem: `TO：今年最可爱的你
+
+圣诞快乐！
+
+叮！你的专属圣诞好运礼包已送达。
+里面装着快乐无限、烦恼清零，
+还有三份甜甜的惊喜，
+以及一棵永远不会掉叶子的圣诞树。
+
+愿你的钱包越来越鼓，
+奶茶永远不踩雷，
+想买的东西刚好打折，
+想见的人刚好有空。
+
+记得点击礼物盒查收心意！
+新的一年继续做快乐的小朋友，
+好运常驻，开心翻倍！` }
+  };
+  copyTemplate.addEventListener('change', () => {
+    const preset = copyPresets[copyTemplate.value];
+    if (!preset) {
+      copyHint.textContent = '自由编辑下方文字，点击预览即可查看效果。';
+      return;
+    }
+    greeting.value = preset.greeting;
+    poem.value = preset.poem;
+    copyHint.textContent = '已填入模板，可修改称呼及祝福，点击预览生效。';
+  });
+  for (const field of [greeting,poem]) field.addEventListener('input', () => {
+    copyTemplate.value = 'custom';
+    copyHint.textContent = '已自定义文案，点击预览查看效果。';
+  });
   const template = document.getElementById('tree-template');
   const themes = document.getElementById('tree-themes');
   const silverOptions = document.getElementById('silver-options');
@@ -51,7 +139,7 @@
   let audioRequest;
   let busy = false;
   let readingPhotos = false;
-  const revision = '20261209-r11';
+  const revision = '20261209-r12';
   const versioned = path => path + (path.includes('?')?'&':'?') + 'v=' + revision;
   let cachedVideos=[], videoRevision=0;
   function syncAlbum() {
