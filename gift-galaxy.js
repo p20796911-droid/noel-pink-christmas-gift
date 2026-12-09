@@ -31,7 +31,7 @@
     const glint=document.createElement('span');glint.className='galaxy-glint';
     star.append(glint);
     button.append(star);
-    button.addEventListener('click',()=>window.noelGift?.openAt(item?index:0));
+    button.addEventListener('click',e=>{e.stopPropagation();if((window.noelInput?.gestureScatter||0)>.70)window.noelGift?.openAt(index);});
     root.append(button);
     const particles=Array.from({length:28},(_,i)=>({angle:i/28*Math.PI*2+(Math.random()-.5)*.24,radius:25+Math.random()*63,size:.7+Math.random()*1.8,phase:Math.random()*6.28}));
     return {button,star,particles,item,index};
@@ -46,7 +46,7 @@
   rebuild(window.noelGift?.items||[]);
   function draw(now){
     requestAnimationFrame(draw);
-    if(now-last<32)return;last=now;
+    if(now-last<16)return;last=now;
     const input=window.noelInput;
     if(!input)return;
     const s=clamp(input.gestureScatter||0),p=ease(clamp((s-.03)/.91)),open=window.noelGift?.isOpen;
@@ -64,18 +64,27 @@
       const n=nodes[i];
       const phase=i*2.39996;
       const gx=origin.x,gy=origin.y;
-      // Same projection as the luminous river; no photo or video thumbnails.
-      const projected=window.noelGalaxyProject?.(i,count);
+      // Choose points on the actual helix, never push stars off it to resolve overlap.
+      const nominal=.08+.84*(i+.5)/Math.max(1,count);
+      const gap=starSize*.95;
+      const candidates=[n.anchor??nominal,nominal];
+      for(let k=1;k<=26;k++) candidates.push(nominal+k*.012,nominal-k*.012);
+      for(let k=0;k<=80;k++) candidates.push(.035+k*.0115);
+      let projected=null,best=-Infinity;
+      for(const anchor of candidates){
+        if(anchor<.035||anchor>.96)continue;
+        const q=window.noelGalaxyProject?.(i,count,anchor);
+        if(!q)continue;
+        const edge=Math.min(q.x-starSize*.65,w-starSize*.65-q.x,q.y-Math.max(45,starSize*.65),h-Math.max(112,starSize)-q.y);
+        const spacing=placed.length?Math.min(...placed.map(v=>Math.hypot(q.x-v.x,q.y-v.y))):gap*2;
+        const score=Math.min(0,edge)*5+Math.min(0,spacing-gap)*3-Math.abs(anchor-nominal)*18;
+        if(edge>=0&&spacing>=gap){projected=q;n.anchor=anchor;break;}
+        if(score>best){best=score;projected=q;n.anchor=anchor;}
+      }
       const fallbackX=w/2+Math.cos(phase+yaw*.73)*w*.32;
       const fallbackY=h*.42+Math.sin(phase+yaw*.73)*h*.25;
-      let sx=clamp(projected?.x ?? fallbackX,starSize*.75,w-starSize*.75);
-      let sy=clamp(projected?.y ?? fallbackY,Math.max(45,starSize),h-Math.max(122,starSize));
-      // Small collision correction keeps every star independently tappable.
-      const gap=starSize*.92;
-      for(let pass=0;pass<3;pass++)for(const q of placed){
-        const dx=sx-q.x,dy=sy-q.y,d=Math.hypot(dx,dy);
-        if(d<gap){const a=d>.01?Math.atan2(dy,dx):phase; sx=clamp(q.x+Math.cos(a)*gap,starSize*.65,w-starSize*.65);sy=clamp(q.y+Math.sin(a)*gap,Math.max(45,starSize),h-Math.max(122,starSize));}
-      }
+      const sx=clamp(projected?.x ?? fallbackX,starSize*.65,w-starSize*.65);
+      const sy=clamp(projected?.y ?? fallbackY,Math.max(45,starSize*.65),h-Math.max(112,starSize));
       placed.push({x:sx,y:sy});
       const arc=Math.sin(p*Math.PI)*Math.min(h*.10,76);
       const x=lerp(gx,sx,p),y=lerp(gy,sy,p)-arc;
@@ -86,8 +95,8 @@
       n.button.style.transform='translate3d('+(x-size/2)+'px,'+(y-size/2)+'px,0)';
       n.button.style.width=n.button.style.height=size+'px';
       n.button.style.opacity=show?'1':'0';
-      n.button.style.pointerEvents=s>.76?'auto':'none';
-      n.button.tabIndex=s>.76?0:-1;
+      n.button.style.pointerEvents=s>.70?'auto':'none';
+      n.button.tabIndex=s>.70?0:-1;
       n.star.style.opacity=String(ease(clamp((s-.08)/.58)));
       n.button.dataset.kind='star';
       n.star.style.transform='scale('+lerp(.35,1,ease(clamp((s-.15)/.75)))+')';
