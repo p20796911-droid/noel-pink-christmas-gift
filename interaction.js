@@ -4,7 +4,7 @@ const noelInput = (() => {
   const scene = document.getElementById('scene');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const compact = matchMedia('(max-width: 880px)');
-  const flakes = Array.from({ length: matchMedia('(pointer: coarse)').matches ? 360 : 660 }, () => {
+  const flakes = Array.from({ length: matchMedia('(pointer: coarse)').matches ? 190 : 340 }, () => {
     const depth = Math.pow(Math.random(), 1.72);
     return {
       x: Math.random(),
@@ -32,7 +32,7 @@ const noelInput = (() => {
   let yaw = 0, targetYaw = 0;
   let pitch = 0, targetPitch = 0;
   let zoom = 1, targetZoom = 1;
-  let gestureSpread = null;
+  let gestureScatter = 0, targetGestureScatter = 0;
   let cursorStrength = 0, hasPointer = false;
   let cursorX = 0, cursorY = 0, goalX = 0, goalY = 0;
   let previous = null;
@@ -45,7 +45,7 @@ const noelInput = (() => {
   function resize() {
     width = sky.clientWidth;
     height = sky.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.55);
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
     sky.width = Math.round(width * ratio);
     sky.height = Math.round(height * ratio);
     context.setTransform(sky.width / width, 0, 0, sky.height / height, 0, 0);
@@ -218,7 +218,8 @@ const noelInput = (() => {
     const halfWidth = 0.32 + 0.64 * clamp((0.68 - pointerHeight) / 1.35, 0, 1);
     const edge = clamp((halfWidth - Math.abs(pointerSide)) / 0.29, 0, 1);
     const vertical = clamp((0.87 - Math.abs(pointerHeight + 0.025)) / 0.18, 0, 1);
-    const targetSpread = gestureSpread !== null ? gestureSpread : (hasPointer ? Math.pow(edge * vertical, 1.2) : 0);
+    gestureScatter += (targetGestureScatter - gestureScatter) * (1 - Math.exp(-delta * 4.8));
+    const targetSpread = hasPointer ? Math.pow(edge * vertical, 1.2) : 0;
     const pressure = 1 - Math.exp(-delta * (targetSpread > cursorStrength ? 13.4 : 9.3));
     cursorStrength += (targetSpread - cursorStrength) * pressure;
     if (targetSpread === 0 && cursorStrength < 0.001) cursorStrength = 0;
@@ -230,10 +231,10 @@ const noelInput = (() => {
   return {
     update, cursor, aurora: auroraCanvas,
     setGestureSpread(value) {
-      gestureSpread = value == null ? null : clamp(value, 0, 1);
-      if (value == null) hasPointer = false;
-      else aim(sceneRect.left + sceneRect.width * 0.5, sceneRect.top + sceneRect.height * 0.52);
+      targetGestureScatter = value == null ? 0 : clamp(value, 0, 1);
+      hasPointer = false;
     },
+    get gestureScatter() { return gestureScatter; },
     zoomBy(multiplier) { multiplyZoom(multiplier); },
     rotateBy(dx, dy = 0) { rotate(dx, dy); },
     heartBurst() { window.dispatchEvent(new CustomEvent('noel:gesture-heart')); },
