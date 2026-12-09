@@ -143,7 +143,7 @@
   let audioRequest;
   let busy = false;
   let readingPhotos = false;
-  const revision = '20261209-r14';
+  const revision = '20261209-r15';
   const versioned = path => path + (path.includes('?')?'&':'?') + 'v=' + revision;
   let cachedVideos=[], videoRevision=0;
   function syncAlbum() {
