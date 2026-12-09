@@ -47,13 +47,14 @@
     stage.append(media);
   }
   function move(step){if(!dialog.open||items.length<2)return; index=(index+step+items.length)%items.length;render();}
-  function open(){
-    if(dialog.open)return;lastFocus=document.activeElement;index=0;render();
+  function openAt(requested=0){
+    if(dialog.open)return;lastFocus=document.activeElement;index=clamp(Number.isInteger(requested)?requested:0,0,Math.max(0,items.length-1));render();
     dialog.showModal(); document.body.classList.add('gift-is-open');
     const audio=document.documentElement.dataset.previewAudio==='true' && window.frameElement ? window.parent.noelPreviewAudio : document.getElementById('soundtrack');
     if(audio && !audio.paused){resumeAudio=audio;audio.pause();}
     window.dispatchEvent(new Event('noel:gift-open'));closeButton.focus();
   }
+  function open(){openAt(0);}
   function close(){if(dialog.open)dialog.close();}
   dialog.addEventListener('close',()=>{if(dialog.open)return;stopVideo();stage.replaceChildren();media=null;document.body.classList.remove('gift-is-open');if(resumeAudio){resumeAudio.play().catch(()=>{});resumeAudio=null;}lastFocus?.focus?.();});
   dialog.addEventListener('click',e=>{if(e.target===dialog)close();});
@@ -70,8 +71,9 @@
     items=validItems(Array.isArray(list)?list:[]);
     openButton.textContent=items.length?'🎁 打开礼物 · '+items.length:'🎁 打开礼物';
     if(dialog.open){index=Math.min(index,Math.max(0,items.length-1));render();}
+    window.dispatchEvent(new CustomEvent("noel:gift-items",{detail:items.slice()}));
   }
-  window.noelGift={open,close,zoomBy,move,setItems,get isOpen(){return dialog.open;},get count(){return items.length;}};
+  window.noelGift={open,openAt,close,zoomBy,move,setItems,get items(){return items.slice();},get isOpen(){return dialog.open;},get count(){return items.length;}};
   setItems(items);
   window.addEventListener('noel:open-gift',open);
   document.getElementById('scene-expand').addEventListener('click',()=>window.noelInput.setGestureSpread(1));
