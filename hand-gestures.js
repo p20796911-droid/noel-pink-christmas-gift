@@ -38,7 +38,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
     if (fingerUp(p, 8, 6) && fingerUp(p, 12, 10) && !fingerUp(p, 16, 14)) return { name: 'peace', pinch, extended };
     return { name: 'tracking', pinch, extended };
   };
-  const labels = { open: '张开手掌 · 粒子散开', fist: '握拳 · 粒子聚合', pinch: '捏合 · 缩放 / 长捏比心', peace: '剪刀手 · 祝福展示', tracking: '手部追踪中' };
+  const labels = { open: '张开手掌 · 粒子散开', fist: '握拳 · 粒子聚合', pinch: '捏合 · 缩放 / 长捏比心', peace: '剪刀手 · 已识别', tracking: '手部追踪中' };
 
   async function setup() {
     start.disabled = true;
@@ -71,7 +71,7 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
       start.hidden = true;
       stop.hidden = false;
       badge.hidden = false;
-      say('摄像头已开启：把手放在镜头前试试。');
+      say('摄像头已开启：手势在本机识别，不会上传视频。');
       raf = requestAnimationFrame(loop);
     } catch (error) {
       console.error('Hand gesture setup failed:', error);
