@@ -15,6 +15,7 @@
   const lerp=(a,b,t)=>a+(b-a)*t;
   const colors={rose:'#ff9cce',gold:'#ffc36f',ice:'#83d7ff',pine:'#7beaaf',festive:'#d6a9ff'};
   const accent=()=>document.documentElement.dataset.treeColor || colors[document.documentElement.dataset.treeTheme] || colors.rose;
+  root.style.setProperty('--galaxy-ink',accent());
   let nodes=[],items=[],generation=0,w=0,h=0,ratio=1,ready=false,last=0;
   function resize(){
     w=innerWidth;h=innerHeight;ratio=Math.min(devicePixelRatio||1,1.5);
@@ -54,40 +55,20 @@
       pen.beginPath();pen.arc(58+d.x*91,48+d.y*91,d.bright?1.45:1.17,0,Math.PI*2);pen.fill();
     }
     const star=document.createElement('span');star.className='galaxy-star';
-    const thumb=document.createElement('img');thumb.alt='';thumb.draggable=false;
-    if(item?.type==='image')thumb.src=item.src;else thumb.hidden=true;
-    const symbol=document.createElement('span');symbol.className='galaxy-symbol';symbol.textContent=item?.type==='video'?'▶':'✦';
-    if(item?.type==='image')symbol.hidden=true;
-    star.append(thumb,symbol);
+    star.setAttribute('aria-hidden','true');
+    const glint=document.createElement('span');glint.className='galaxy-glint';
+    star.append(glint);
     button.append(gift,star);
     button.addEventListener('click',()=>window.noelGift?.openAt(item?index:0));
     root.append(button);
     const particles=Array.from({length:28},(_,i)=>({angle:i/28*Math.PI*2+(Math.random()-.5)*.24,radius:25+Math.random()*63,size:.7+Math.random()*1.8,phase:Math.random()*6.28}));
-    return {button,gift,star,thumb,symbol,particles,item,index};
-  }
-  async function poster(node,stamp){
-    if(!node.item||node.item.type!=='video')return;
-    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';
-    try{
-      await new Promise((resolve,reject)=>{
-        const timer=setTimeout(()=>reject(Error('poster timeout')),5500);
-        v.onloadeddata=()=>{clearTimeout(timer);resolve();};
-        v.onerror=()=>{clearTimeout(timer);reject(Error('poster unavailable'));};
-        v.src=node.item.src;
-      });
-      if(stamp!==generation||!v.videoWidth)return;
-      const c=document.createElement('canvas'),s=Math.min(1,320/Math.max(v.videoWidth,v.videoHeight));
-      c.width=Math.max(1,Math.round(v.videoWidth*s));c.height=Math.max(1,Math.round(v.videoHeight*s));
-      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
-      node.thumb.src=c.toDataURL('image/jpeg',.78);node.thumb.hidden=false;
-    }catch{}finally{v.pause();v.removeAttribute('src');v.load();}
+    return {button,gift,star,particles,item,index};
   }
   function rebuild(list){
     if(list.length===items.length && nodes.length && list.every((x,i)=>x.src===items[i].src&&x.name===items[i].name))return;
-    items=list.slice(0,13);const stamp=++generation;
+    items=list.slice(0,13);++generation;
     for(const n of nodes)n.button.remove();
-    nodes=(items.length?items:[null,null,null]).map(makeNode);
-    (async()=>{for(const n of nodes){if(stamp!==generation)break;await poster(n,stamp);}})();
+    nodes=items.map(makeNode);
   }
   addEventListener('noel:gift-items',e=>rebuild(e.detail||[]));
   rebuild(window.noelGift?.items||[]);
@@ -105,7 +86,8 @@
     const narrow=w/h<.8, count=nodes.length;
     const yaw=input.yaw||0,zoom=input.zoom||1;
     const giftSize=Math.min(narrow?53:68,Math.max(narrow?35:42,w/(narrow?8.1:14)));
-    const starSize=Math.min(narrow?62:83,Math.max(40,w/(narrow?6.7:13)));
+    const starSize=Math.min(narrow?40:49,Math.max(34,w/(narrow?10:23)));
+    const placed=[];
     const show=ready||s>.04;
     for(let i=0;i<count;i++){
       const n=nodes[i],row=Math.floor(i/(narrow?5:7)),columns=narrow?5:7;
@@ -114,14 +96,25 @@
       const phase=i*2.39996;
       const gx=w/2+(col-(inRow-1)/2)*spacing+(row%2?spacing*.18:0)+Math.sin(yaw*.73+phase)*giftSize*.13;
       const gy=h*(narrow?.51:.685)+row*(giftSize*.78)+Math.cos(yaw*.73+phase)*giftSize*.12;
-      // Evenly spaced constellation rows, with gentle orbital drift.
-      const cols=narrow?3:5, sr=Math.floor(i/cols), sc=i%cols, sn=Math.min(cols,count-sr*cols);
-      const rows=Math.ceil(count/cols);
-      const sx=w/2+(sc-(sn-1)/2)*(w*(narrow?.29:.176))+Math.sin(yaw*.73+phase)*w*.032;
-      const sy=h*(narrow?.18:.19)+sr*(h*(narrow?.127:.205))+Math.sin(phase)*h*.037+Math.cos(yaw*.73+phase)*h*.017;
+      // Same projection as the luminous river; no photo or video thumbnails.
+      const projected=window.noelGalaxyProject?.(i,count);
+      const fallbackX=w/2+Math.cos(phase+yaw*.73)*w*.32;
+      const fallbackY=h*.42+Math.sin(phase+yaw*.73)*h*.25;
+      let sx=clamp(projected?.x ?? fallbackX,starSize*.75,w-starSize*.75);
+      let sy=clamp(projected?.y ?? fallbackY,Math.max(45,starSize),h-Math.max(122,starSize));
+      // Small collision correction keeps every star independently tappable.
+      const gap=starSize*.92;
+      for(let pass=0;pass<3;pass++)for(const q of placed){
+        const dx=sx-q.x,dy=sy-q.y,d=Math.hypot(dx,dy);
+        if(d<gap){const a=d>.01?Math.atan2(dy,dx):phase; sx=clamp(q.x+Math.cos(a)*gap,starSize*.65,w-starSize*.65);sy=clamp(q.y+Math.sin(a)*gap,Math.max(45,starSize),h-Math.max(122,starSize));}
+      }
+      placed.push({x:sx,y:sy});
       const arc=Math.sin(p*Math.PI)*Math.min(h*.10,76);
       const x=lerp(gx,sx,p),y=lerp(gy,sy,p)-arc;
-      const size=lerp(giftSize,starSize*(.85+.15*Math.sin(phase+1)),p)*clamp(zoom,.85,1.12);
+      const apparent=clamp(projected?.scale ?? 1,.75,1.15);
+      const size=lerp(giftSize,starSize*(.94+.06*Math.sin(phase+1))*apparent,p);
+      const pulse=reduce.matches?1:.86+.14*Math.sin(now*.0011+phase);
+      n.button.style.setProperty('--star-brightness',String(pulse));
       n.button.style.transform='translate3d('+(x-size/2)+'px,'+(y-size/2)+'px,0)';
       n.button.style.width=n.button.style.height=size+'px';
       n.button.style.opacity=show?'1':'0';
