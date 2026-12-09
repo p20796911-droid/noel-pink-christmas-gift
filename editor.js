@@ -17,6 +17,21 @@
   const photoFeedback = document.getElementById('photo-feedback');
   const addPhotos = document.getElementById('add-photos');
   const photos = [];
+  let giftVideos = [];
+  const giftVideoFile = document.getElementById('gift-video-file');
+  const giftVideoFeedback = document.getElementById('gift-video-feedback');
+  giftVideoFile.addEventListener('change', () => {
+    const files = Array.from(giftVideoFile.files);
+    if (files.length > 3 || files.reduce((n,f)=>n+f.size,0) > 20*1024*1024 || files.some(f=>!/^video\/(mp4|webm)$/i.test(f.type) && !/\.(mp4|webm)$/i.test(f.name))) {
+      giftVideoFile.value = ''; giftVideos = []; giftVideoFeedback.textContent = '请选择最多 3 段 MP4 或 WebM，总计不超过 20 MB。'; return;
+    }
+    giftVideos = files;
+    giftVideoFeedback.textContent = files.length ? '已选择：'+files.map(f=>f.name).join('、') : '未添加视频。';
+  });
+  document.getElementById('clear-gift-videos').addEventListener('click',()=>{giftVideos=[];giftVideoFile.value='';giftVideoFeedback.textContent='已清空视频。';});
+  function readGiftVideo(file) {
+    return new Promise((resolve,reject)=>{const reader=new FileReader(); reader.onload=()=>resolve({type:'video', name:file.name, src:String(reader.result).replace(/^data:[^;,]*/,/\.webm$/i.test(file.name)?'data:video/webm':'data:video/mp4')});reader.onerror=()=>reject(new Error('读取视频失败：'+file.name));reader.readAsDataURL(file);});
+  }
   const photoLimit = 6;
   const musicMode = document.getElementById('music-mode');
   const picker = document.getElementById('music-picker');
@@ -95,7 +110,7 @@
       const image = new Image();
       image.src = url;
       await image.decode();
-      const ratio = Math.min(1, 720 / Math.max(image.naturalWidth, image.naturalHeight));
+      const ratio = Math.min(1, 1440 / Math.max(image.naturalWidth, image.naturalHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(image.naturalWidth * ratio));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * ratio));
@@ -229,8 +244,11 @@
       const photoData = doc.createElement('script');
       photoData.id = 'tree-photos';
       photoData.type = 'application/json';
-      photoData.textContent = JSON.stringify(settings.photos);
+      photoData.textContent = JSON.stringify(settings.photos).replace(/</g,'\\u003c');
       doc.head.append(photoData);
+    }
+    if (settings.media.length) {
+      const data = doc.createElement('script'); data.id='gift-media'; data.type='application/json'; data.textContent=JSON.stringify(settings.media).replace(/</g,'\\u003c'); doc.head.append(data);
     }
     doc.title = settings.greeting;
     doc.querySelector('#handwritten-greeting').textContent = settings.greeting;
@@ -325,6 +343,7 @@
       template: template.value,
       theme: isSilver ? silverTheme.value : template.value === 'fireworks' ? fireworksTheme.value : form.elements['tree-theme'].value,
       photos: photos.map(({ src, aspect }) => ({ src, aspect })),
+      media: photos.map(({src,name})=>({type:'image',src,name})),
       mode: musicMode.value
     };
     if (!settings.greeting) {
@@ -343,6 +362,7 @@
         loadAssets(),
         settings.mode === 'custom' ? fileAsAudio(selectedFile) : undefined
       ]);
+      settings.media.push(...await Promise.all(giftVideos.map(readGiftVideo)));
       const audio = settings.mode === 'default' ? assets.audio : custom;
       const html = buildDocument(settings, assets, audio, action === 'preview');
       if (action === 'preview') playPreview(html);
