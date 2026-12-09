@@ -5,6 +5,9 @@
   const hidePanel = document.getElementById('hide-panel');
   const greeting = document.getElementById('greeting-text');
   const greetingFont = document.getElementById('greeting-font');
+  const treeColor = document.getElementById('tree-color');
+  const customTreeColor = document.getElementById('custom-tree-color');
+  treeColor.addEventListener('input',()=>{customTreeColor.checked=true;});
   const poem = document.getElementById('poem-text');
   const copyTemplate = document.getElementById('copy-template');
   const copyHint = document.getElementById('copy-hint');
@@ -111,8 +114,8 @@
   const giftVideoFeedback = document.getElementById('gift-video-feedback');
   giftVideoFile.addEventListener('change', () => {
     const files = Array.from(giftVideoFile.files);
-    if (files.length > 3 || files.reduce((n,f)=>n+f.size,0) > 20*1024*1024 || files.some(f=>!/^video\/(mp4|webm)$/i.test(f.type) && !/\.(mp4|webm)$/i.test(f.name))) {
-      giftVideoFile.value = ''; giftVideos = []; void refreshVideos(); giftVideoFeedback.textContent = '请选择最多 3 段 MP4 或 WebM，总计不超过 20 MB。'; return;
+    if (files.length > 5 || files.reduce((n,f)=>n+f.size,0) > 20*1024*1024 || files.some(f=>!/^video\/(mp4|webm)$/i.test(f.type) && !/\.(mp4|webm)$/i.test(f.name))) {
+      giftVideoFile.value = ''; giftVideos = []; void refreshVideos(); giftVideoFeedback.textContent = '请选择最多 5 段 MP4 或 WebM，总计不超过 20 MB。'; return;
     }
     giftVideos = files; void refreshVideos();
     giftVideoFeedback.textContent = files.length ? '已选择：'+files.map(f=>f.name).join('、') : '未添加视频。';
@@ -121,7 +124,7 @@
   function readGiftVideo(file) {
     return new Promise((resolve,reject)=>{const reader=new FileReader(); reader.onload=()=>resolve({type:'video', name:file.name, src:String(reader.result).replace(/^data:[^;,]*/,/\.webm$/i.test(file.name)?'data:video/webm':'data:video/mp4')});reader.onerror=()=>reject(new Error('读取视频失败：'+file.name));reader.readAsDataURL(file);});
   }
-  const photoLimit = 6;
+  const photoLimit = 8;
   const musicMode = document.getElementById('music-mode');
   const picker = document.getElementById('music-picker');
   const musicFile = document.getElementById('music-file');
@@ -140,7 +143,7 @@
   let audioRequest;
   let busy = false;
   let readingPhotos = false;
-  const revision = '20261209-r13';
+  const revision = '20261209-r14';
   const versioned = path => path + (path.includes('?')?'&':'?') + 'v=' + revision;
   let cachedVideos=[], videoRevision=0;
   function syncAlbum() {
@@ -372,6 +375,7 @@
     doc.documentElement.dataset.treeTemplate = settings.template;
     doc.documentElement.dataset.treeTheme = settings.theme;
     doc.documentElement.dataset.greetingFont = settings.greetingFont || 'handwritten';
+    if(settings.treeColor)doc.documentElement.dataset.treeColor=settings.treeColor;
     if (settings.photos.length) {
       const photoData = doc.createElement('script');
       photoData.id = 'tree-photos';
@@ -473,10 +477,11 @@
     const settings = {
       greeting: greeting.value.trim(),
       greetingFont: greetingFont.value,
+      treeColor: customTreeColor.checked ? treeColor.value : null,
       poem: poem.value.replace(/\r\n?/gu, '\n'),
       template: template.value,
       theme: isSilver ? silverTheme.value : template.value === 'fireworks' ? fireworksTheme.value : form.elements['tree-theme'].value,
-      photos: photos.map(({ src, aspect }) => ({ src, aspect })),
+      photos: template.value === "heart" ? [] : photos.slice(0,6).map(({ src, aspect }) => ({ src, aspect })),
       media: photos.map(({src,name})=>({type:'image',src,name})),
       mode: musicMode.value
     };
@@ -496,7 +501,7 @@
         loadLiveAssets(settings,action === 'preview'),
         settings.mode === 'custom' ? fileAsAudio(selectedFile) : undefined
       ]);
-      settings.media.push(...await Promise.all(giftVideos.map(readGiftVideo)));
+      settings.media.push(...(cachedVideos.length===giftVideos.length ? cachedVideos : await Promise.all(giftVideos.map(readGiftVideo))));
       const audio = settings.mode === 'default' ? assets.audio : custom;
       const html = buildDocument(settings, assets, audio, action === 'preview');
       if (action === 'preview') { playPreview(html); setPanel(false); }
