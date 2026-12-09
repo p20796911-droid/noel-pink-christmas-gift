@@ -41,13 +41,18 @@ const noelFireworks = (() => {
     const palettes = new Map([
       ['rose', [1.65, 0.65, 1.22]], ['ice', [0.54, 1.05, 1.98]], ['pine', [0.39, 1.26, 0.72]]
     ]);
-    const accent = palettes.get(theme) ?? [1, 1, 1];
+    const custom = document.documentElement.dataset.treeColor;
+    if (/^#[0-9a-f]{6}$/i.test(custom||'')) {
+      const c=new THREE.Color(custom),l=Math.max(.12,c.r*.2126+c.g*.7152+c.b*.0722);
+      palettes.set('custom',[c.r,c.g,c.b].map(v=>Math.min(3.2,Math.max(.025,v)/l)));
+    }
+    const accent = palettes.get('custom') || palettes.get(theme) || [1, 1, 1];
     const palette = `
       vec3 sceneLight(vec3 color, float hue) {
-        if (${!palettes.has(theme) && theme !== 'festive'}) return color;
+        if (${!palettes.has('custom') && !palettes.has(theme) && theme !== 'festive'}) return color;
         float strength = dot(color, vec3(0.2126, 0.7152, 0.0722));
         vec3 tint = vec3(${accent.map(value => value.toFixed(2)).join(', ')});
-        if (${theme === 'festive'}) {
+        if (${!palettes.has('custom') && theme === 'festive'}) {
           tint = 0.93 + 0.57 * cos(6.2831853 * (hue + vec3(0.0, 0.667, 0.333)));
         }
         float white = smoothstep(0.80, 2.05, strength) * 0.37;
