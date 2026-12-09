@@ -82,12 +82,12 @@
 </style>
 </head>
 <body>
-<iframe src="scene-r13.html" id="preview" title="圣诞作品预览" allow="camera; autoplay"></iframe>
-<button id="show-panel" type="button" class="quiet work-toggle" aria-controls="work-panel" aria-expanded="false">制作 / 添加回忆 · R13</button>
+<iframe src="scene-r14.html" id="preview" title="圣诞作品预览" allow="camera; autoplay"></iframe>
+<button id="show-panel" type="button" class="quiet work-toggle" aria-controls="work-panel" aria-expanded="false">制作 / 添加回忆 · R14</button>
 <aside id="work-panel" class="work-panel" aria-label="工作面板" hidden>
   <div class="panel-heading">
     <div>
-      <h1>工作面板</h1><p class="hint">R13 · 五种左侧字体模板，可自由搭配祝福文案。</p>
+      <h1>工作面板</h1><p class="hint">R14 · 礼盒化作照片与视频星辰，最多 8 张照片与 5 段视频。</p>
       <a class="creator-link" href="https://space.bilibili.com/351201307" target="_blank" rel="noopener noreferrer">哔哩哔哩：萌新杰少</a>
     </div>
     <button id="hide-panel" type="button" class="quiet">收起</button>
@@ -193,17 +193,25 @@
         </select>
       </div>
     </div>
+    <div class="field">
+      <label for="tree-color">自定义圣诞树颜色</label>
+      <div style="display:flex;align-items:center;gap:10px">
+        <input id="tree-color" type="color" value="#ff9ed2" aria-label="圣诞树主色">
+        <label style="margin:0;font-weight:400"><input id="custom-tree-color" type="checkbox"> 使用自定义颜色</label>
+      </div>
+      <p class="hint">选色后点击预览。主色同步应用到树体与礼盒星火。</p>
+    </div>
     <section class="field" aria-labelledby="photos-title">
       <div class="label-row photo-heading">
-        <strong id="photos-title">照片挂饰 / 礼盒相册</strong>
-        <span id="photo-count" class="hint">0 / 6</span>
+        <strong id="photos-title">照片星辰 / 礼盒相册</strong>
+        <span id="photo-count" class="hint">0 / 8</span>
       </div>
       <button id="add-photos" type="button" class="quiet">添加照片</button>
       <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple hidden>
       <p id="photo-feedback" class="hint file-caption" role="status"></p>
       <ul id="photo-list" class="photo-list" aria-label="已添加的照片" hidden></ul>
     </section>
-    <section class="field"><label for="gift-video-file">礼盒视频（可选）</label><input id="gift-video-file" type="file" accept="video/mp4,video/webm,.mp4,.webm" multiple><p class="hint" id="gift-video-feedback">最多 3 段，总计 20 MB。视频仅用于预览和导出，不会自动上传。</p><button id="clear-gift-videos" type="button" class="quiet">清空视频</button></section>
+    <section class="field"><label for="gift-video-file">礼盒视频（可选）</label><input id="gift-video-file" type="file" accept="video/mp4,video/webm,.mp4,.webm" multiple><p class="hint" id="gift-video-feedback">最多 5 段，总计 20 MB。视频仅用于预览和导出，不会自动上传。</p><button id="clear-gift-videos" type="button" class="quiet">清空视频</button></section>
     <div class="field">
       <label for="music-mode">背景音乐</label>
       <select id="music-mode">
@@ -224,6 +232,6 @@
     <p id="editor-status" class="status" role="status" aria-live="polite"></p>
   </form>
 </aside>
-<script src="editor.js?v=20261209-r13" defer></script>
+<script src="editor.js?v=20261209-r14" defer></script>
 </body>
 </html>
