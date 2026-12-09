@@ -1,34 +1,40 @@
 # Pink Christmas · 粉色心动圣诞
 
-基于原 noel-particle-tree 项目升级的可分享 3D 圣诞贺卡。保留原有三套 Three.js 粒子动画、照片挂饰、祝福编辑、音乐和 HTML 导出，并增加浏览器摄像头手势交互。
+基于 noel-particle-tree 的可分享 3D 圣诞贺卡。保留 Three.js 粒子树、照片挂饰、祝福编辑、音乐和 HTML 导出，并增加 MediaPipe 浏览器手势识别。
 
-## 手势交互
-- **张开手掌**：粒子向外散开。
-- **握拳**：粒子重新聚合。
-- **拇指与食指捏合**：连续缩放。
-- **左右移动手掌**：旋转圣诞树。
-- **持续捏合约 0.85 秒**：触发粉色爱心特效（比心）。
-- **剪刀手**：显示手势状态，可继续扩展为照片/祝福动作。
+## 手势控制
+- 张开手掌：粒子从树形结构平滑散开，进入粉紫色 3D 星空；星点会轻微闪烁。
+- 握拳：粒子重新聚合成圣诞树。
+- 拇指与食指捏合：前后移动手掌控制缩放；持续捏合约 0.9 秒触发爱心特效。
+- 左右移动手掌：旋转圣诞树。
+- 剪刀手：识别状态提示。
 
-手势通过 MediaPipe Tasks Vision Hand Landmarker 在浏览器本地识别，摄像头视频不上传服务器。首次启用需要联网加载 WASM 与模型文件。
+手势识别使用 MediaPipe Tasks Vision Hand Landmarker，在浏览器本地运行。视频不会上传。识别加入多帧稳定判断、短暂丢手容错和低分辨率/限帧处理。
 
-## 运行
-摄像头 API 需要安全上下文：使用 GitHub Pages 等 HTTPS 网站，或 localhost。直接通过 file:// 打开时，浏览器通常会阻止摄像头访问。
+## 性能调整
+- 手势识别限频约 18 FPS，摄像头目标分辨率 480×360。
+- 手机/窄屏减少粒子数量、降低渲染像素比和 bloom 尺寸，并跳过昂贵的地面反射渲染。
+- 手势星空散开与鼠标局部粒子扰动分离，避免每帧执行大规模弹簧场计算。
+
+## 本地运行
+摄像头 API 需要安全上下文：使用 GitHub Pages HTTPS，或 localhost。直接通过 file:// 打开时，浏览器通常会阻止摄像头访问。
 
 ```bash
 python -m http.server 8000
 ```
 
-然后访问 http://localhost:8000。在页面点击「开启手势互动」，允许摄像头权限。
+访问 http://localhost:8000，点击「开启手势互动」并允许摄像头权限。
 
-## 分享与部署
-将项目发布到 GitHub Pages（Settings → Pages → Deploy from a branch → main / root）。发布后用 HTTPS 链接分享。朋友可不启用摄像头直接观看；启用手势时需允许摄像头并保持网络连接。
+## 在线分享
+https://p20796911-droid.github.io/noel-pink-christmas-gift/
+
+GitHub Pages 从 main 分支根目录发布。朋友可直接打开网页观看；开启手势需要联网加载 MediaPipe WASM/模型并允许摄像头。
 
 ## 第三方依赖与许可
 - Three.js：见 vendor/LICENSE-three.txt。
-- 原粒子树采样及上游项目说明：见 LICENSE-interactive-xmas-tree.txt。
-- MediaPipe Tasks Vision：通过 jsDelivr CDN 加载，Google MediaPipe 项目采用 Apache-2.0 许可，未将其源码复制进本仓库。
+- 原粒子树采样：见 LICENSE-interactive-xmas-tree.txt。
+- MediaPipe Tasks Vision：通过 jsDelivr CDN 加载；Google MediaPipe 项目采用 Apache-2.0 许可，未将其源码复制进本仓库。
 - MediaPipe 手部模型通过 Google-hosted model URL 加载。
 
-## 说明
-本次新增手势模块为项目集成代码；识别结果会受光线、摄像头角度、手部遮挡及浏览器性能影响。手机浏览器需在 HTTPS 环境下测试。
+## 测试说明
+已执行 JavaScript 语法检查、HTML 资源打包和 Git 差异空白检查。实际摄像头识别效果仍需在真实手机/电脑上测试，受光线、手部遮挡、设备算力和网络影响。
