@@ -51,17 +51,21 @@
   const HEART = new THREE.Color(0xffa9d3);
   const themes = new Map([['gold', 0xffac45], ['ice', 0x67cbff], ['pine', 0x58e798]]);
   const themeName = document.documentElement.dataset.treeTheme;
-  const theme = silver ? undefined : themes.get(themeName);
-  const festiveTheme = { value: !silver && themeName === 'festive' };
+  const customColor = document.documentElement.dataset.treeColor;
+  const customTint = /^#[0-9a-f]{6}$/i.test(customColor||'') ? new THREE.Color(customColor) : null;
+  const theme = silver ? undefined : customTint ? customColor : themes.get(themeName);
+  const festiveTheme = { value: !customTint && !silver && themeName === 'festive' };
   const silverTints = new Map([
     ['rose', [1.69, 0.71, 0.94]], ['gold', [1.68, 1.04, 0.47]], ['pine', [0.62, 1.30, 0.69]]
   ]);
-  const silverTint = (silver && silverTints.get(themeName) || [1, 1, 1]).map(value => value.toFixed(2));
+  const customRGB = customTint ? [customTint.r,customTint.g,customTint.b].map(v=>Math.max(.025,v)) : null;
+  const customLuma = customRGB ? Math.max(.12,customRGB[0]*.2126+customRGB[1]*.7152+customRGB[2]*.0722) : 1;
+  const silverTint = (customRGB ? customRGB.map(v=>Math.min(3.2,v/customLuma)) : silver && silverTints.get(themeName) || [1, 1, 1]).map(value => value.toFixed(2));
   const themeTint = { value: new THREE.Vector3() };
   if (theme !== undefined) {
     const { r, g, b } = new THREE.Color(theme);
     const luminance = r * 0.2126 + g * 0.7152 + b * 0.0722;
-    themeTint.value.set(r, g, b).divideScalar(luminance);
+    themeTint.value.set(Math.max(.025,r), Math.max(.025,g), Math.max(.025,b)).divideScalar(Math.max(.12,luminance));
   }
   const leaves = [0xffc1e3, 0xffd3ea, 0xffe5f2, 0xf3bada, 0xf5aed7, 0xeccbea]
     .map(hex => new THREE.Color(hex));
@@ -293,7 +297,7 @@
   const silverColorGLSL = `
     vec3 silverColor(vec3 light, float height) {
       const vec3 tint = vec3(${silverTint.join(', ')});
-      if (${Boolean(silver && themeName === 'festive')}) {
+      if (${Boolean(silver && !customTint && themeName === 'festive')}) {
         vec3 colors = 0.86 + 0.54 * cos(6.2831853 * (height * 1.12 + vec3(0.08, 0.72, 0.41)));
         return light * colors * vec3(1.15, 1.08, 0.87);
       }
@@ -1544,7 +1548,7 @@
     emissive: 0x5a1238, emissiveIntensity: 0.28
   });
   const initialWrapping = wrapping.color.clone();
-  const restingWrapping = new THREE.Color(0xd8c3cd);
+  const restingWrapping = customTint ? customTint.clone().lerp(new THREE.Color(0xffffff),.55) : new THREE.Color(0xd8c3cd);
   const lining = new THREE.MeshStandardMaterial({
     color: 0x66143f, roughness: 0.77, emissive: 0x360820, emissiveIntensity: 0.19
   });
@@ -1554,7 +1558,7 @@
   });
 
   const initialSatin = satin.color.clone();
-  const restingSatin = new THREE.Color(0xe582a9);
+  const restingSatin = customTint ? customTint.clone().lerp(new THREE.Color(0xffffff),.2) : new THREE.Color(0xe582a9);
 
   function giftBox(parent, material, width, height, depth, x, y, z) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
@@ -1632,14 +1636,15 @@
     const glowFade = smooth(elapsed, START + 0.34, START + 1.21);
     const settle = smooth(elapsed, START + 0.88, IMPACT - 0.38);
     const entrance = smooth(elapsed, 0, 0.38);
-    gift.visible = entrance > 0.001;
-    gift.scale.setScalar(entrance * THREE.MathUtils.lerp(1, 0.53, settle));
+    const gathered = 1 - smooth(gestureScatter.value,.04,.68);
+    gift.visible = entrance > 0.001 && gathered > .01 && (elapsed < ready || !window.noelGift?.count);
+    gift.scale.setScalar(entrance * THREE.MathUtils.lerp(1, 0.53, settle) * gathered);
     const surprise = Math.max(0,1-(performance.now()-giftOpenedAt)/650);
     lid.rotation.x = -open * 1.82 - Math.sin(surprise*Math.PI)*0.55;
     gift.rotation.y = -0.29 - sceneYaw.value;
     wrapping.color.lerpColors(initialWrapping, restingWrapping, settle);
     satin.color.lerpColors(initialSatin, restingSatin, settle);
-    giftGlow.intensity = 2.8 * open * (1 - glowFade) + 0.05 * settle;
+    giftGlow.intensity = (2.8 * open * (1 - glowFade) + 0.05 * settle) * gathered;
   }
 
   function animateHeartPhotos(elapsed) {
