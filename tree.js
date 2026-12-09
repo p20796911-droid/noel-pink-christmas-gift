@@ -77,8 +77,9 @@
   const sceneYaw = { value: 0 };
   const pointer = { value: noelInput.cursor };
   const particleZoom = { value: 1 };
+  const gestureScatter = { value: 0 };
   const screenSize = { value: new THREE.Vector2(1, 1) };
-  const mobileQuality = matchMedia('(pointer: coarse)').matches;
+  const mobileQuality = matchMedia('(pointer: coarse)').matches || window.innerWidth < 880;
   const count = (desktop, mobile) => mobileQuality ? mobile : desktop;
 
   // A small screen-space spring field stores local displacement and velocity.
@@ -303,7 +304,7 @@
     attribute vec3 origin;
     attribute vec3 tint;
     attribute vec4 spec;
-    uniform float pixelScale, scale, layer, particleZoom, brushActive;
+    uniform float pixelScale, scale, layer, particleZoom, brushActive, gestureScatter;
     uniform vec2 screenSize;
     uniform vec3 pink, heart;
     uniform bool festiveTheme;
@@ -617,6 +618,33 @@
         size *= 1.0 + 0.15 * spark + 0.025 * sin(time * 2.4) * motion;
       }
 
+      if (gestureScatter > 0.001 && layer > 1.5 && layer < 9.5) {
+        // Every tree particle has a stable destination in a loose 3D star cloud.
+        float starAngle = spec.y;
+        float starElevation = (fract(spec.z * 1.37 + spec.y * 0.17) - 0.5) * 1.52;
+        vec3 starDirection = normalize(vec3(
+          cos(starAngle) * cos(starElevation),
+          sin(starElevation),
+          sin(starAngle) * cos(starElevation)
+        ));
+        float starSeed = fract(sin(spec.y * 127.1 + spec.z * 311.7 + layer * 74.7) * 43758.5453);
+        float starRadius = mix(2.0, 4.9, starSeed);
+        float drift = sin(time * 0.31 + spec.y * 5.0) * 0.085;
+        vec3 starPoint = vec3(0.0, 2.85, 0.0) + starDirection * starRadius;
+        starPoint += vec3(cos(spec.y) * drift, sin(spec.y * 1.7) * drift, sin(spec.y) * drift);
+        point = mix(point, starPoint, gestureScatter);
+
+        vec3 starTint = mix(vec3(0.48, 0.22, 0.72), vec3(1.24, 0.73, 1.12), starSeed);
+        if (starSeed > 0.91) {
+          starTint = mix(starTint, vec3(1.48, 1.18, 1.43), 0.72);
+          style = mix(style, 3.0, gestureScatter);
+        }
+        particleColor = mix(particleColor, starTint, gestureScatter * 0.88);
+        float starTwinkle = 0.72 + 0.28 * sin(time * (0.8 + starSeed * 1.8) + spec.y * 13.0);
+        opacity *= mix(1.0, 0.95 + starTwinkle * 0.45, gestureScatter);
+        size *= mix(1.0, mix(0.76, 1.52, starSeed), gestureScatter);
+      }
+
       vec4 view = modelViewMatrix * vec4(point, 1.0);
       if (style > 4.5 && style < 5.5) {
         vec3 flow = mat3(modelViewMatrix) * sprayDirection;
@@ -720,7 +748,7 @@
     geometry.setAttribute('spec', new THREE.BufferAttribute(specs, 4));
     const material = new THREE.ShaderMaterial({
       uniforms: {
-        time: clock, elapsed: intro, scale: pointScale, pixelScale, motion, sceneYaw, screenSize, particleZoom, brush, brushActive,
+        time: clock, elapsed: intro, scale: pointScale, pixelScale, motion, sceneYaw, screenSize, particleZoom, gestureScatter, brush, brushActive,
         layer: { value: layer }, pink: { value: PINK }, heart: { value: HEART }, themeTint, festiveTheme
       },
       vertexShader,
@@ -753,7 +781,7 @@
     };
   });
 
-  const body = fireworks ? null : addLayer(2, count(42000, 23000), () => {
+  const body = fireworks ? null : addLayer(2, count(42000, 12500), () => {
     const roll = Math.random();
     const rim = roll < 0.31;
     const needle = roll >= 0.31 && roll < 0.47;
@@ -789,8 +817,8 @@
     };
   });
 
-  const ribbonGrains = count(14600, 8450);
-  const ribbonSpray = count(9900, 5200);
+  const ribbonGrains = count(14600, 4300);
+  const ribbonSpray = count(9900, 2400);
   const ribbon = fireworks ? null : addLayer(3, ribbonGrains + ribbonSpray, i => {
     const spray = i >= ribbonGrains;
     if (spray) {
@@ -831,7 +859,7 @@
     return level ** 3 - (x * x + 0.1125 * z * z) * y ** 3;
   }
 
-  const heart = nonHeartTemplate ? null : addLayer(4, count(2480, 1750), i => {
+  const heart = nonHeartTemplate ? null : addLayer(4, count(2480, 1050), i => {
     const angle = Math.random() * TAU;
     const up = offset(2);
     const ring = Math.sqrt(1 - up * up);
@@ -876,7 +904,7 @@
     sequence: [0.27, 0.74, 1.25, 1.46][i]
   }));
 
-  const floor = fireworks ? null : addLayer(5, count(9100, 4920), i => {
+  const floor = fireworks ? null : addLayer(5, count(9100, 2300), i => {
     const spiral = i % 6 < 4;
     const arm = i % 3;
     if (silver) {
@@ -900,7 +928,7 @@
     };
   });
 
-  const storm = nonHeartTemplate ? null : addLayer(6, count(19200, 10100), i => {
+  const storm = nonHeartTemplate ? null : addLayer(6, count(19200, 4700), i => {
     const outer = Math.random() < 0.49;
     const radius = outer ? 1.32 + Math.pow(Math.random(), 0.76) * 1.53 : Math.pow(Math.random(), 0.70) * 2.28;
     const arm = i % 4;
@@ -914,8 +942,8 @@
       style: haze ? 2 : glint ? 3 : i % 5 === 0 ? 1 : 0
     };
   });
-  const rippleGrains = count(3300, 2080);
-  const impact = nonHeartTemplate ? null : addLayer(7, rippleGrains + count(620, 410), i => {
+  const rippleGrains = count(3300, 1250);
+  const impact = nonHeartTemplate ? null : addLayer(7, rippleGrains + count(620, 240), i => {
     if (i < 3) {
       return { point: [0, 2, 0], size: [72, 30, 21][i], style: [2, 3, 0][i], sequence: 0 };
     }
@@ -940,7 +968,7 @@
       sequence: ring * 0.121 + Math.random() * 0.023
     };
   });
-  const guideCount = count(6100, 3500);
+  const guideCount = count(6100, 1850);
   const guide = nonHeartTemplate ? null : addLayer(8, guideCount, i => {
     const h = (i + Math.random()) / guideCount;
     const theta = h * TAU * 20 + offset(0.13);
@@ -1349,8 +1377,18 @@
     }
   `);
 
+  let mobileMirrorCleared = false;
   function renderGroundMirror() {
     if (!reflectedTarget) return;
+    if (mobileQuality) {
+      if (!mobileMirrorCleared) {
+        renderer.setRenderTarget(reflectedTarget);
+        renderer.clear();
+        renderer.setRenderTarget(null);
+        mobileMirrorCleared = true;
+      }
+      return;
+    }
     // Mirror the view about y=0 and flip its horizontal axis to keep face winding.
     reflectedCamera.matrixWorld.multiplyMatrices(mirrorFloor, camera.matrixWorld).multiply(mirrorViewX);
     reflectedCamera.matrixWorldInverse.copy(reflectedCamera.matrixWorld).invert();
@@ -1564,17 +1602,17 @@
     const fitWidth = 2.65 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
     orbitDistance = Math.max(width < 880 ? 12.65 : 13.1, fitWidth);
     updateCamera();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileQuality ? 1.65 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileQuality ? 1.25 : 1.65));
     renderer.setSize(width, height, false);
     resizeBrush(width, height);
     renderer.getDrawingBufferSize(screenSize.value);
     const { x, y } = screenSize.value;
     lightTarget.setSize(x, y);
     if (reflectedTarget) {
-      reflectedTarget.setSize(Math.max(1, Math.floor(x * 0.46)), Math.max(1, Math.floor(y * 0.46)));
+      reflectedTarget.setSize(Math.max(1, Math.floor(x * (mobileQuality ? 0.32 : 0.46))), Math.max(1, Math.floor(y * (mobileQuality ? 0.32 : 0.46))));
       reflectedTexel.value.set(1 / reflectedTarget.width, 1 / reflectedTarget.height);
     }
-    bloomX.setSize(Math.max(1, Math.floor(x * 0.35)), Math.max(1, Math.floor(y * 0.35)));
+    bloomX.setSize(Math.max(1, Math.floor(x * (mobileQuality ? 0.27 : 0.35))), Math.max(1, Math.floor(y * (mobileQuality ? 0.27 : 0.35))));
     bloomY.setSize(bloomX.width, bloomX.height);
     downsample.value.set(0.24 / bloomX.width, 0.24 / bloomX.height);
     pixelScale.value = renderer.getPixelRatio();
@@ -1586,6 +1624,7 @@
   function frame(now) {
     start ??= now;
     noelInput.update(now);
+    gestureScatter.value = noelInput.gestureScatter;
     motion.value = reducedMotion.matches ? 0 : 1;
     clock.value = motion.value ? (now - start) / 1000 : 0;
     sceneYaw.value = noelInput.yaw * 0.73 + 0.27 * Math.sin(clock.value * 0.30);
