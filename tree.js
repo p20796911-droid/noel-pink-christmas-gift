@@ -1718,6 +1718,28 @@
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
 
+  // Project memory stars with the same camera, yaw and helix as the particle river.
+  const mediaPoint = new THREE.Vector3();
+  const mediaView = new THREE.Vector3();
+  window.noelGalaxyProject = (i, total) => {
+    const h = .09 + .79 * (i + .5) / Math.max(1,total);
+    const theta = RIBBON_PHASE - h * RIBBON_TURNS * TAU;
+    const turn = theta + sceneYaw.value;
+    const base = .14 + 2.13 * Math.pow(1-h,.97) + (.14+.035*Math.sin(theta*2+h*13))*(1-h);
+    const r = base * (camera.aspect < .8 ? 1.85 : 2.65) + .28;
+    const drift = motion.value * .055 * Math.sin(clock.value*.35+i*2.39996);
+    const x = Math.cos(turn)*r+drift;
+    const z = Math.sin(turn)*r;
+    const y = 2.85 + (TREE_BOTTOM+(TREE_TOP-.11-TREE_BOTTOM)*h-2.85)*1.30 + .14*Math.sin(i*2.39996);
+    mediaPoint.set(x,y,z);
+    mediaView.copy(mediaPoint).applyMatrix4(camera.matrixWorldInverse);
+    const depth = Math.max(1,-mediaView.z);
+    mediaPoint.project(camera);
+    const rect = canvas.getBoundingClientRect();
+    return {x:rect.left+(mediaPoint.x+1)*rect.width*.5,y:rect.top+(1-mediaPoint.y)*rect.height*.5,
+      depth,scale:Math.max(.65,Math.min(1.20,orbitDistance/depth*camera.zoom))};
+  };
+
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return;
