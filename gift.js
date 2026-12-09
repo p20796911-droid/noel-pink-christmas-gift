@@ -16,8 +16,9 @@
     catch { return []; }
   };
   const supplied=read('gift-media');
-  const items=(supplied.length ? supplied : read('tree-photos').map(p=>({...p,type:'image'})))
+  const validItems = list => list
     .filter(x=>x && typeof x.src==='string' && ((x.type==='image' && /^data:image\/(jpeg|png|webp);base64,/i.test(x.src)) || (x.type==='video' && /^data:video\/(mp4|webm);base64,/i.test(x.src))));
+  let items=validItems(supplied.length ? supplied : read('tree-photos').map(p=>({...p,type:'image'})));
   let index=0, scale=1, media=null, lastFocus=null, resumeAudio=null, pinchDistance=0;
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   function zoomBy(factor) {
@@ -54,7 +55,7 @@
     window.dispatchEvent(new Event('noel:gift-open'));closeButton.focus();
   }
   function close(){if(dialog.open)dialog.close();}
-  dialog.addEventListener('close',()=>{stopVideo();stage.replaceChildren();media=null;document.body.classList.remove('gift-is-open');if(resumeAudio){resumeAudio.play().catch(()=>{});resumeAudio=null;}lastFocus?.focus?.();});
+  dialog.addEventListener('close',()=>{if(dialog.open)return;stopVideo();stage.replaceChildren();media=null;document.body.classList.remove('gift-is-open');if(resumeAudio){resumeAudio.play().catch(()=>{});resumeAudio=null;}lastFocus?.focus?.();});
   dialog.addEventListener('click',e=>{if(e.target===dialog)close();});
   openButton.addEventListener('click',open);closeButton.addEventListener('click',close);
   previous.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
@@ -65,7 +66,13 @@
   viewport.addEventListener('touchend',()=>{pinchDistance=0;});
   viewport.addEventListener('touchcancel',()=>{pinchDistance=0;});
   dialog.addEventListener('keydown',e=>{if(e.target?.tagName==='VIDEO')return;if(e.key==='ArrowRight'){e.preventDefault();move(1);}else if(e.key==='ArrowLeft'){e.preventDefault();move(-1);}else if(e.key==='+'||e.key==='='){zoomBy(1.25);}else if(e.key==='-'){zoomBy(1/1.25);}});
-  window.noelGift={open,close,zoomBy,move,get isOpen(){return dialog.open;}};
+  function setItems(list) {
+    items=validItems(Array.isArray(list)?list:[]);
+    openButton.textContent=items.length?'🎁 打开礼物 · '+items.length:'🎁 打开礼物';
+    if(dialog.open){index=Math.min(index,Math.max(0,items.length-1));render();}
+  }
+  window.noelGift={open,close,zoomBy,move,setItems,get isOpen(){return dialog.open;},get count(){return items.length;}};
+  setItems(items);
   window.addEventListener('noel:open-gift',open);
   document.getElementById('scene-expand').addEventListener('click',()=>window.noelInput.setGestureSpread(1));
   document.getElementById('scene-gather').addEventListener('click',()=>window.noelInput.setGestureSpread(0));
