@@ -4,6 +4,7 @@
   const showPanel = document.getElementById('show-panel');
   const hidePanel = document.getElementById('hide-panel');
   const greeting = document.getElementById('greeting-text');
+  const greetingFont = document.getElementById('greeting-font');
   const poem = document.getElementById('poem-text');
   const copyTemplate = document.getElementById('copy-template');
   const copyHint = document.getElementById('copy-hint');
@@ -139,7 +140,7 @@
   let audioRequest;
   let busy = false;
   let readingPhotos = false;
-  const revision = '20261209-r12';
+  const revision = '20261209-r13';
   const versioned = path => path + (path.includes('?')?'&':'?') + 'v=' + revision;
   let cachedVideos=[], videoRevision=0;
   function syncAlbum() {
@@ -370,6 +371,7 @@
     const doc = new DOMParser().parseFromString(assets.scene, 'text/html');
     doc.documentElement.dataset.treeTemplate = settings.template;
     doc.documentElement.dataset.treeTheme = settings.theme;
+    doc.documentElement.dataset.greetingFont = settings.greetingFont || 'handwritten';
     if (settings.photos.length) {
       const photoData = doc.createElement('script');
       photoData.id = 'tree-photos';
@@ -470,6 +472,7 @@
     const isSilver = template.value === 'silver';
     const settings = {
       greeting: greeting.value.trim(),
+      greetingFont: greetingFont.value,
       poem: poem.value.replace(/\r\n?/gu, '\n'),
       template: template.value,
       theme: isSilver ? silverTheme.value : template.value === 'fireworks' ? fireworksTheme.value : form.elements['tree-theme'].value,
