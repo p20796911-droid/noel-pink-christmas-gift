@@ -9,6 +9,8 @@
   const width = 438;
   const height = 239;
   const greetingText = canvas.textContent.trim() || '圣诞快乐';
+  const fontStyle = document.documentElement.dataset.greetingFont || 'handwritten';
+  canvas.dataset.fontStyle = fontStyle;
   const characters = Array.from(greetingText).filter(character => !/\s/u.test(character));
   const isClassicEnglish = /^merry christmas$/iu.test(greetingText);
   const latinText = greetingText.replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
@@ -306,10 +308,12 @@
     }
   }
 
-  if (isSignature) writeChristmasSignature();
-  else if (isClassicEnglish) writeEnglish();
-  else if (isLatin) writeLatin(latinText);
-  else writeChinese();
+  if (fontStyle === 'handwritten') {
+    if (isSignature) writeChristmasSignature();
+    else if (isClassicEnglish) writeEnglish();
+    else if (isLatin) writeLatin(latinText);
+    else writeChinese();
+  }
 
   const segments = [];
   let distance = 0;
@@ -337,7 +341,74 @@
   let painted = 0;
   let index = 0;
   let written = 0;
+  const fontPresets = {
+    romantic: {family:'"Segoe Script","Brush Script MT","Snell Roundhand","Kaiti SC","KaiTi",cursive',size:52,weight:500,style:'italic',tracking:0.1,line:1.25},
+    elegant: {family:'"Bodoni 72",Didot,"Noto Serif SC","Songti SC",serif',size:48,weight:400,style:'normal',tracking:1.25,line:1.34},
+    modern: {family:'"Avenir Next","PingFang SC","Microsoft YaHei",sans-serif',size:44,weight:600,style:'normal',tracking:1.0,line:1.38},
+    typewriter: {family:'"Courier New","Noto Serif SC","Songti SC",monospace',size:39,weight:500,style:'normal',tracking:1.65,line:1.48}
+  };
+  let fontLayout;
+  function makeFontLayout() {
+    const preset = fontPresets[fontStyle];
+    if (!preset) return null;
+    const maxWidth = width - 34;
+    let size = preset.size, lines;
+    function wrap() {
+      ink.font = preset.style + ' ' + preset.weight + ' ' + size + 'px ' + preset.family;
+      const result = [];
+      let line = '', lineWidth = 0;
+      for (const character of Array.from(greetingText.replace(/\s+/gu,' ').trim())) {
+        const charWidth = ink.measureText(character).width + (line ? preset.tracking : 0);
+        if (line && lineWidth + charWidth > maxWidth) {
+          result.push(line); line = ''; lineWidth = 0;
+        }
+        line += character;
+        lineWidth += ink.measureText(character).width + (line.length > 1 ? preset.tracking : 0);
+      }
+      if (line) result.push(line);
+      return result;
+    }
+    do {
+      lines = wrap();
+      if (lines.length * size * preset.line <= height - 24 || size <= 25) break;
+      size -= 2;
+    } while (size > 23);
+    ink.font = preset.style + ' ' + preset.weight + ' ' + size + 'px ' + preset.family;
+    const chars = lines.reduce((n,line)=>n+Array.from(line).length,0);
+    return {preset,size,lines,chars,lineHeight:size*preset.line};
+  }
+  function paintFont(progress) {
+    fontLayout ||= makeFontLayout();
+    if (!fontLayout) return;
+    const {preset,size,lines,chars,lineHeight} = fontLayout;
+    ink.clearRect(0,0,width,height);
+    ink.save();
+    ink.font = preset.style + ' ' + preset.weight + ' ' + size + 'px ' + preset.family;
+    ink.textBaseline = 'middle';
+    ink.textAlign = 'left';
+    const top = (height - lines.length * lineHeight) / 2 + lineHeight / 2;
+    let remaining = Math.ceil(chars * progress);
+    for (const [row,line] of lines.entries()) {
+      const glyphs = Array.from(line);
+      const tracking = preset.tracking;
+      const lineWidth = glyphs.reduce((n,ch)=>n+ink.measureText(ch).width,0) + Math.max(0,glyphs.length-1)*tracking;
+      let x = (width-lineWidth)/2;
+      const y = top + row*lineHeight;
+      for (const ch of glyphs) {
+        if (remaining <= 0) break;
+        ink.fillText(ch,x,y);
+        x += ink.measureText(ch).width + tracking;
+        remaining--;
+      }
+      if (remaining <= 0) break;
+    }
+    ink.restore();
+  }
   function paintTo(progress) {
+    if (fontStyle !== 'handwritten') {
+      paintFont(progress);
+      return;
+    }
     const target = distance * progress;
     while (index < segments.length && painted < target) {
       const segment = segments[index];
@@ -400,14 +471,14 @@
     panel.classList.add('revealed');
   }
 
-  document.addEventListener('noel:tree-ready', event => {
-    let start = event.detail;
+  document.addEventListener('noel:tree-ready', () => {
+    let start;
     canvas.dataset.writing = 'active';
     panel.classList.add('tree-ready');
     function write(now) {
       start ??= now;
-      const time = Math.min(1, (now - start) / duration);
-      written = reduce.matches ? 1 : time - 0.104 * Math.sin(time * 2 * Math.PI);
+      const time = Math.max(0, Math.min(1, (now - start) / duration));
+      written = reduce.matches ? 1 : Math.max(0, time - 0.104 * Math.sin(time * 2 * Math.PI));
       paintTo(written);
       if (written < 1) requestAnimationFrame(write);
       else revealPoem();
