@@ -185,11 +185,17 @@ import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@m
 
     const palmX = (points[0].x + points[5].x + points[9].x + points[13].x + points[17].x) / 5;
     smoothedPalmX = smoothedPalmX == null ? palmX : smoothedPalmX + (palmX - smoothedPalmX) * 0.32;
-    if (lastPalmX !== null && stableGesture !== 'tracking') {
-      const dx = clamp(lastPalmX - smoothedPalmX, -0.035, 0.035);
-      if (Math.abs(dx) > 0.0025) window.noelInput.rotateBy(dx * 110, 0);
+    // Accumulate slow horizontal movement instead of discarding it on each frame.
+    // About half the camera width now corresponds to a half-turn of the tree.
+    if (lastPalmX === null || stableGesture === 'tracking') {
+      lastPalmX = smoothedPalmX;
+    } else {
+      const displacement = lastPalmX - smoothedPalmX;
+      if (Math.abs(displacement) >= 0.003) {
+        window.noelInput.rotateBy(clamp(displacement, -0.12, 0.12) * 1500, 0);
+        lastPalmX = smoothedPalmX;
+      }
     }
-    lastPalmX = smoothedPalmX;
 
     if (stableGesture === 'pinch') {
       const palmScale = result.palmScale;
